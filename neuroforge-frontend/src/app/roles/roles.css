@@ -1,0 +1,290 @@
+
+/* =========================================
+   NEUROFORGE NEXUS
+   ROLES & PERMISSIONS
+   LAVENDER + PURPLE + WHITE THEME
+========================================= */
+
+:host {
+  display: block;
+  min-height: 100%;
+  background: #F7F4FF;
+  color: #35216F;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+}
+
+.roles-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px;
+  color: #35216F;
+}
+
+/* PAGE HEADING */
+
+.page-heading {
+  margin-bottom: 32px;
+}
+
+.page-heading h1 {
+  margin: 0 0 8px;
+  color: #35216F;
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.page-heading p {
+  margin: 0;
+  color: #8174A8;
+  font-size: 14px;
+}
+
+/* ROLE CARDS GRID */
+
+.roles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin-bottom: 32px;
+}
+
+/* INDIVIDUAL ROLE CARD */
+
+.role-card {
+  background: #FFFFFF;
+  border: 1px solid #E5DAFF;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 15px rgba(104, 65, 181, 0.07);
+  transition: all 0.2s ease;
+}
+
+.role-card:hover {
+  border-color: #A98AE8;
+  box-shadow: 0 8px 22px rgba(104, 65, 181, 0.13);
+  transform: translateY(-2px);
+}
+
+/* ROLE HEADER */
+
+.role-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.role-icon {
+  background: #EEE5FF;
+  color: #8050D8;
+  padding: 10px;
+  border-radius: 8px;
+  font-size: 18px;
+}
+
+.role-header h3 {
+  margin: 0;
+  color: #35216F;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.role-header p {
+  margin: 4px 0 0;
+  color: #8174A8;
+  font-size: 13px;
+}
+
+/* ROLE INFORMATION */
+
+.role-info {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: #8174A8;
+  font-size: 13px;
+  margin-bottom: 10px;
+}
+
+/* PROGRESS BAR */
+
+.progress-track {
+  width: 100%;
+  height: 7px;
+  background: #EEE8FA;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 7px;
+  background: linear-gradient(90deg, #8050D8, #A77BEA);
+  border-radius: 10px;
+  transition: width 0.3s ease;
+}
+
+/* PERMISSION TABLE CARD */
+
+.permission-card {
+  background: #FFFFFF;
+  border: 1px solid #E5DAFF;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 32px;
+  box-shadow: 0 4px 15px rgba(104, 65, 181, 0.07);
+  overflow: hidden;
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.permission-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 550px;
+}
+
+.permission-table th {
+  padding: 16px;
+  color: #6841B5;
+  background: #F0EAFE;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  border-bottom: 1px solid #E5DAFF;
+}
+
+.permission-table th:first-child {
+  text-align: left;
+}
+
+.permission-table td {
+  padding: 15px 16px;
+  color: #514477;
+  font-size: 14px;
+  border-bottom: 1px solid #F0EBFA;
+}
+
+.permission-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.permission-table tbody tr:hover {
+  background: #FAF8FF;
+}
+
+.permission-table td:not(:first-child) {
+  text-align: center;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+/* PERMISSION STATUS */
+
+.allowed {
+  color: #8050D8 !important;
+}
+
+.denied {
+  color: #B9B1C9 !important;
+}
+
+/* CREATE ROLE SECTION */
+
+.create-role-card {
+  background: #FFFFFF;
+  border: 1px solid #E5DAFF;
+  border-radius: 12px;
+  padding: 24px;
+  box-shadow: 0 4px 15px rgba(104, 65, 181, 0.07);
+}
+
+.create-role-card h2 {
+  color: #6841B5;
+  font-size: 19px;
+  margin: 0 0 20px;
+}
+
+/* CREATE ROLE FORM */
+
+.create-role-form {
+  display: flex;
+  gap: 12px;
+}
+
+.create-role-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  background: #FFFFFF;
+  border: 1px solid #E5DAFF;
+  border-radius: 8px;
+  color: #35216F;
+  font-size: 13px;
+  outline: none;
+}
+
+.create-role-form input:nth-child(2) {
+  flex: 2;
+}
+
+.create-role-form input::placeholder {
+  color: #A69ABD;
+}
+
+.create-role-form input:focus {
+  border-color: #A98AE8;
+  box-shadow: 0 0 0 3px rgba(128, 80, 216, 0.12);
+}
+
+/* CREATE ROLE BUTTON */
+
+.create-role-form button {
+  background: linear-gradient(135deg, #8050D8, #6841B5);
+  color: #FFFFFF;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.create-role-form button:hover {
+  background: #6841B5;
+  transform: translateY(-1px);
+}
+
+/* RESPONSIVE DESIGN */
+
+@media (max-width: 768px) {
+  .roles-container {
+    padding: 20px;
+  }
+
+  .roles-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .create-role-form {
+    flex-direction: column;
+  }
+
+  .create-role-form input,
+  .create-role-form input:nth-child(2) {
+    width: 100%;
+    flex: auto;
+  }
+
+  .create-role-form button {
+    width: 100%;
+  }
+
+  .page-heading h1 {
+    font-size: 23px;
+  }
+}

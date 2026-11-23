@@ -1,0 +1,65 @@
+
+<div class="login-container">
+  <div class="login-box">
+
+    <div class="login-header">
+      <div class="brand-logo">N</div>
+      <h1>NeuroForge Nexus</h1>
+      <p>{{ isLoginMode ? 'Welcome Back! Login to your account' : 'Create Your Account' }}</p>
+    </div>
+
+    <form (ngSubmit)="isLoginMode ? onLogin() : onRegister()">
+
+      <div class="input-group" *ngIf="!isLoginMode">
+        <label>Full Name</label>
+        <input
+          type="text"
+          [(ngModel)]="name"
+          name="name"
+          placeholder="Enter your full name"
+          required>
+      </div>
+
+      <div class="input-group">
+        <label>{{ isLoginMode ? 'Login As' : 'Select Your Role' }}</label>
+        <select [(ngModel)]="role" name="role" required>
+          <option value="ADMIN">Admin</option>
+          <option value="PROJECT_MANAGER">Project Manager</option>
+          <option value="DEVELOPER">Developer</option>
+          <option value="TESTER">Tester</option>
+          <option value="DEVOPS">DevOps Engineer</option>
+        </select>
+      </div>
+
+      <div class="input-group">
+        <label>Email Address</label>
+        <input
+          type="email"
+          [(ngModel)]="email"
+          name="email"
+          placeholder="Enter your email"
+          required>
+      </div>
+
+      <div class="input-group">
+        <label>Password</label>
+        <input
+          type="password"
+          [(ngModel)]="password"
+          name="password"
+          placeholder="Enter your password"
+          required>
+      </div>
+
+      <button type="submit" class="login-btn">
+        {{ isLoginMode ? 'Login to Account' : 'Register Account' }}
+      </button>
+
+    </form>
+
+    <p class="toggle-text" (click)="toggleMode()">
+      {{ isLoginMode ? "Don't have an account? Sign Up" : "Already have an account? Login" }}
+    </p>
+
+  </div>
+</div>

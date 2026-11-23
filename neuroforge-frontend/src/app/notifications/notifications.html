@@ -1,0 +1,46 @@
+
+<div class="notifications-container">
+
+  <div class="page-heading">
+    <div>
+      <h1>Notifications</h1>
+      <p>Stay updated with important workspace activities</p>
+    </div>
+    <div class="heading-icon">🔔</div>
+  </div>
+
+  <div class="notification-summary">
+    <div class="summary-icon">📩</div>
+    <div>
+      <h3>Workspace Updates</h3>
+      <p>Activity updates received from your system</p>
+    </div>
+    <span class="count-badge">{{ notifications.length }} Updates</span>
+  </div>
+
+  <div class="notification-list" *ngIf="notifications.length > 0; else noNotifications">
+
+    <div class="notification-card" *ngFor="let notification of notifications">
+      <div class="notification-icon">🔔</div>
+
+      <div class="notification-content">
+        <div class="notification-fields">
+          <div class="field-item" *ngFor="let field of (notification | keyvalue)">
+            <span class="field-name">{{ field.key }}</span>
+            <span class="field-value">{{ field.value | json }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <ng-template #noNotifications>
+    <div class="empty-state">
+      <div class="empty-icon">🔔</div>
+      <h3>No notifications available</h3>
+      <p>New workspace updates will appear here.</p>
+    </div>
+  </ng-template>
+
+</div>

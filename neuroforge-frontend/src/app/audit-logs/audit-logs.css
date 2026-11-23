@@ -1,0 +1,168 @@
+
+:host {
+  display: block;
+  min-height: 100%;
+  background: #F7F4FF;
+  font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+  color: #35216F;
+}
+
+.audit-container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 40px;
+}
+
+.page-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 30px;
+}
+
+.page-heading h1 {
+  margin: 0 0 8px;
+  color: #35216F;
+  font-size: 28px;
+}
+
+.page-heading p {
+  margin: 0;
+  color: #8174A8;
+  font-size: 14px;
+}
+
+.heading-icon {
+  background: #EEE5FF;
+  color: #8050D8;
+  padding: 15px;
+  border-radius: 12px;
+  font-size: 25px;
+}
+
+.audit-summary {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 22px;
+  margin-bottom: 24px;
+  background: linear-gradient(120deg, #EEE5FF, #F8F5FF);
+  border: 1px solid #E5DAFF;
+  border-radius: 14px;
+}
+
+.audit-summary-icon {
+  background: #8050D8;
+  color: white;
+  padding: 13px;
+  border-radius: 10px;
+  font-size: 22px;
+}
+
+.audit-summary h3 {
+  margin: 0 0 5px;
+  color: #35216F;
+}
+
+.audit-summary p {
+  margin: 0;
+  color: #8174A8;
+  font-size: 13px;
+}
+
+.count-badge {
+  margin-left: auto;
+  background: #8050D8;
+  color: white;
+  padding: 8px 14px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.audit-card {
+  background: white;
+  border: 1px solid #E5DAFF;
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 4px 15px rgba(104, 65, 181, 0.07);
+}
+
+.table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.audit-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  min-width: 600px;
+}
+
+.audit-table th {
+  background: #F0EAFE;
+  color: #6841B5;
+  padding: 16px;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: capitalize;
+  border-bottom: 1px solid #E5DAFF;
+  white-space: nowrap;
+}
+
+.audit-table td {
+  padding: 15px 16px;
+  color: #514477;
+  font-size: 13px;
+  border-bottom: 1px solid #F0EBFA;
+}
+
+.audit-table tbody tr:hover {
+  background: #FAF8FF;
+}
+
+.audit-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.empty-state {
+  background: white;
+  border: 1px solid #E5DAFF;
+  border-radius: 14px;
+  padding: 60px 20px;
+  text-align: center;
+}
+
+.empty-icon {
+  font-size: 38px;
+  margin-bottom: 12px;
+}
+
+.empty-state h3 {
+  color: #35216F;
+  margin: 0 0 8px;
+}
+
+.empty-state p {
+  color: #8174A8;
+  font-size: 14px;
+}
+
+@media (max-width: 768px) {
+  .audit-container {
+    padding: 20px;
+  }
+
+  .audit-summary {
+    flex-wrap: wrap;
+  }
+
+  .count-badge {
+    margin-left: 0;
+  }
+
+  .page-heading h1 {
+    font-size: 23px;
+  }
+}

@@ -1,0 +1,159 @@
+
+<div class="roles-container">
+
+  <!-- PAGE HEADING -->
+  <div class="page-heading">
+    <h1>Roles & Permissions</h1>
+    <p>Decide who can do what across your workspace</p>
+  </div>
+
+  <!-- ROLE CARDS -->
+  <div class="roles-grid">
+
+    <!-- ADMIN -->
+    <div class="role-card">
+      <div class="role-header">
+        <div class="role-icon">🛡️</div>
+        <div>
+          <h3>Admin</h3>
+          <p>Full access to everything</p>
+        </div>
+      </div>
+      <div class="role-info">
+        <span>0 users</span>
+        <span>7/7 permissions</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: 100%"></div>
+      </div>
+    </div>
+
+    <!-- MANAGER -->
+    <div class="role-card">
+      <div class="role-header">
+        <div class="role-icon">🛡️</div>
+        <div>
+          <h3>Manager</h3>
+          <p>Runs projects and teams</p>
+        </div>
+      </div>
+      <div class="role-info">
+        <span>1 user</span>
+        <span>5/7 permissions</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: 71%"></div>
+      </div>
+    </div>
+
+    <!-- DEVELOPER -->
+    <div class="role-card">
+      <div class="role-header">
+        <div class="role-icon">💻</div>
+        <div>
+          <h3>Developer</h3>
+          <p>Builds and ships work</p>
+        </div>
+      </div>
+      <div class="role-info">
+        <span>3 users</span>
+        <span>2/7 permissions</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: 28%"></div>
+      </div>
+    </div>
+
+    <!-- TESTER -->
+    <div class="role-card">
+      <div class="role-header">
+        <div class="role-icon">🧪</div>
+        <div>
+          <h3>Tester</h3>
+          <p>Checks quality before release</p>
+        </div>
+      </div>
+      <div class="role-info">
+        <span>1 user</span>
+        <span>2/7 permissions</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: 28%"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PERMISSION TABLE -->
+  <div class="permission-card">
+    <div class="table-wrapper">
+      <table class="permission-table">
+        <thead>
+          <tr>
+            <th>PERMISSION</th>
+            <th>Admin</th>
+            <th>Manager</th>
+            <th>Developer</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr>
+            <td>View dashboard</td>
+            <td class="allowed">☑</td>
+            <td class="allowed">☑</td>
+            <td class="allowed">☑</td>
+          </tr>
+          <tr>
+            <td>Manage users</td>
+            <td class="allowed">☑</td>
+            <td class="denied">☐</td>
+            <td class="denied">☐</td>
+          </tr>
+          <tr>
+            <td>Manage roles</td>
+            <td class="allowed">☑</td>
+            <td class="denied">☐</td>
+            <td class="denied">☐</td>
+          </tr>
+          <tr>
+            <td>Create projects</td>
+            <td class="allowed">☑</td>
+            <td class="allowed">☑</td>
+            <td class="denied">☐</td>
+          </tr>
+          <tr>
+            <td>Assign members</td>
+            <td class="allowed">☑</td>
+            <td class="allowed">☑</td>
+            <td class="denied">☐</td>
+          </tr>
+          <tr>
+            <td>Edit projects</td>
+            <td class="allowed">☑</td>
+            <td class="allowed">☑</td>
+            <td class="allowed">☑</td>
+          </tr>
+          <tr>
+            <td>View reports</td>
+            <td class="allowed">☑</td>
+            <td class="allowed">☑</td>
+            <td class="denied">☐</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- CREATE ROLE -->
+  <div class="create-role-card">
+    <h2>Create role</h2>
+
+    <div class="create-role-form">
+      <input type="text" placeholder="Role name">
+      <input type="text" placeholder="What is this role for?">
+      <button type="button">Create role</button>
+    </div>
+  </div>
+
+</div>

@@ -1,0 +1,53 @@
+
+<div class="audit-container">
+
+  <div class="page-heading">
+    <div>
+      <h1>Audit Logs</h1>
+      <p>Monitor and review activities performed across your workspace</p>
+    </div>
+    <div class="heading-icon">📋</div>
+  </div>
+
+  <div class="audit-summary">
+    <div class="audit-summary-icon">📊</div>
+    <div>
+      <h3>Activity History</h3>
+      <p>Recorded system activities and user actions</p>
+    </div>
+    <span class="count-badge">{{ logs.length }} Records</span>
+  </div>
+
+  <div class="audit-card" *ngIf="logs.length > 0; else noLogs">
+
+    <div class="table-wrapper">
+      <table class="audit-table">
+        <thead>
+          <tr>
+            <th *ngFor="let field of (logs[0] | keyvalue)">
+              {{ field.key }}
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let log of logs">
+            <td *ngFor="let field of (log | keyvalue)">
+              {{ field.value | json }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <ng-template #noLogs>
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <h3>No audit records found</h3>
+      <p>System activity records will appear here when available.</p>
+    </div>
+  </ng-template>
+
+</div>

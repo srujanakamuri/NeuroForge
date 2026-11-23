@@ -1,0 +1,96 @@
+<div style="padding: 40px; color: white; max-width: 1400px; margin: 0 auto;">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+    <h1 style="margin: 0;">Task Management</h1>
+    
+    <!-- Project Selector -->
+    <select (change)="loadTasks($any($event.target).value)" style="padding: 12px; background: #0f172a; border: 1px solid #1e293b; color: white; border-radius: 8px; font-size: 14px;">
+      <option value="" disabled selected>Select a Project...</option>
+      <option *ngFor="let p of projects" [value]="p.id">{{ p.projectName }}</option>
+    </select>
+  </div>
+
+  <!-- Kanban Board (Only shows if project is selected) -->
+  <div *ngIf="selectedProjectId">
+    
+    <!-- Create Task Form -->
+    <div style="background: #0b1320; border: 1px solid #1e293b; border-radius: 12px; padding: 20px; margin-bottom: 30px;">
+      <h2 style="color: #2dd4bf; font-size: 16px; margin-bottom: 16px;">Create New Task for {{ selectedProjectName }}</h2>
+      <div style="display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 12px; align-items: end;">
+        <div>
+          <label style="font-size: 12px; color: #64748b; display: block; margin-bottom: 4px;">Task Title</label>
+          <input type="text" [(ngModel)]="newTask.title" placeholder="e.g., Implement Login API" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #1e293b; color: white; border-radius: 6px;">
+        </div>
+        <div>
+          <label style="font-size: 12px; color: #64748b; display: block; margin-bottom: 4px;">Assign To</label>
+          <select [(ngModel)]="newTask.assignedUser.id" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #1e293b; color: white; border-radius: 6px;">
+            <option [ngValue]="0" disabled>Select...</option>
+            <option *ngFor="let u of users" [ngValue]="u.id">{{ u.name }} ({{ u.role }})</option>
+          </select>
+        </div>
+        <div>
+          <label style="font-size: 12px; color: #64748b; display: block; margin-bottom: 4px;">Priority</label>
+          <select [(ngModel)]="newTask.priority" style="width: 100%; padding: 10px; background: #0f172a; border: 1px solid #1e293b; color: white; border-radius: 6px;">
+            <option value="HIGH">High</option>
+            <option value="MEDIUM">Medium</option>
+            <option value="LOW">Low</option>
+          </select>
+        </div>
+        <button (click)="createTask()" style="padding: 10px; background: #2dd4bf; color: #0f172a; border: none; border-radius: 6px; font-weight: bold; cursor: pointer;">+ Add Task</button>
+      </div>
+    </div>
+
+    <!-- Kanban Columns -->
+    <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px;">
+      
+      <!-- TO DO COLUMN -->
+      <div style="background: #0b1320; border-radius: 12px; padding: 16px; border-top: 4px solid #ff4c4c;">
+        <h3 style="color: #ff4c4c; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">To Do</h3>
+        <div *ngFor="let task of tasks" style="margin-bottom: 12px;">
+          <div *ngIf="task.status === 'TODO'" style="background: #112240; border: 1px solid #1e293b; border-radius: 8px; padding: 16px;">
+            <h4 style="margin: 0 0 8px 0; font-size: 15px;">{{ task.title }}</h4>
+            <p style="margin: 0 0 12px 0; font-size: 13px; color: #64748b;">{{ task.description }}</p>
+            
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <span style="font-size: 12px; color: #8892b0;">👤 {{ task.assignedUser?.name }}</span>
+              <span [ngStyle]="{'background': task.priority === 'HIGH' ? '#7f1d1d' : task.priority === 'MEDIUM' ? '#78350f' : '#064e3b', 'color': task.priority === 'HIGH' ? '#f87171' : task.priority === 'MEDIUM' ? '#fbbf24' : '#34d399'}" style="padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">
+                {{ task.priority }}
+              </span>
+            </div>
+            
+            <button (click)="updateTaskStatus(task.id, 'IN_PROGRESS')" style="width: 100%; padding: 8px; background: transparent; border: 1px solid #f0b36c; color: #f0b36c; border-radius: 4px; font-size: 12px; cursor: pointer;">Move to In Progress →</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- IN PROGRESS COLUMN -->
+      <div style="background: #0b1320; border-radius: 12px; padding: 16px; border-top: 4px solid #f0b36c;">
+        <h3 style="color: #f0b36c; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">In Progress</h3>
+        <div *ngFor="let task of tasks" style="margin-bottom: 12px;">
+          <div *ngIf="task.status === 'IN_PROGRESS'" style="background: #112240; border: 1px solid #1e293b; border-radius: 8px; padding: 16px;">
+            <h4 style="margin: 0 0 8px 0; font-size: 15px;">{{ task.title }}</h4>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <span style="font-size: 12px; color: #8892b0;">👤 {{ task.assignedUser?.name }}</span>
+            </div>
+            <button (click)="updateTaskStatus(task.id, 'COMPLETED')" style="width: 100%; padding: 8px; background: transparent; border: 1px solid #2dd4bf; color: #2dd4bf; border-radius: 4px; font-size: 12px; cursor: pointer;">Mark Completed ✓</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPLETED COLUMN -->
+      <div style="background: #0b1320; border-radius: 12px; padding: 16px; border-top: 4px solid #2dd4bf;">
+        <h3 style="color: #2dd4bf; font-size: 14px; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 16px;">Completed</h3>
+        <div *ngFor="let task of tasks" style="margin-bottom: 12px;">
+          <div *ngIf="task.status === 'COMPLETED'" style="background: #112240; border: 1px solid #1e293b; border-radius: 8px; padding: 16px; opacity: 0.7;">
+            <h4 style="margin: 0 0 8px 0; font-size: 15px; text-decoration: line-through; color: #2dd4bf;">{{ task.title }}</h4>
+            <span style="font-size: 12px; color: #8892b0;">👤 {{ task.assignedUser?.name }}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div *ngIf="!selectedProjectId" style="text-align: center; color: #64748b; padding: 80px 0;">
+    <h2>Select a project to view the Kanban board</h2>
+  </div>
+</div>

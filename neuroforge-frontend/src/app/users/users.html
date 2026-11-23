@@ -1,0 +1,53 @@
+<div style="padding: 30px; background-color: #f3f0ff; min-height: 100vh; color: #1e1b4b; max-width: 1200px; margin: 0 auto;">
+  <h1 style="margin-bottom: 24px; font-size: 24px;">User Management</h1>
+
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; margin-bottom: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+    <h2 style="margin: 0 0 20px 0; color: #1e1b4b; font-size: 16px;">Pending Approvals ({{ pendingUsers.length }})</h2>
+    <div *ngFor="let user of pendingUsers" style="display: flex; justify-content: space-between; align-items: center; padding: 16px 0; border-bottom: 1px solid #e2e8f0;">
+      <div>
+        <h4 style="margin: 0; font-size: 15px; color: #1e1b4b;">{{ user.name }}</h4>
+        <p style="margin: 0; font-size: 13px; color: #64748b;">{{ user.role }} • {{ user.email }}</p>
+      </div>
+      <button (click)="approveUser(user.id)" style="background: #4338ca; color: #ffffff; border: none; padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer;">✓ Approve</button>
+    </div>
+    <div *ngIf="pendingUsers.length === 0" style="color: #64748b;">No pending approvals.</div>
+  </div>
+
+  <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <h2 style="margin: 0; color: #1e1b4b; font-size: 16px;">All Registered Users</h2>
+      <input type="text" [(ngModel)]="searchTerm" placeholder="Search..." style="padding: 10px; background: #f3f0ff; border: 1px solid #e2e8f0; color: #1e1b4b; border-radius: 8px; width: 250px; outline: none;">
+    </div>
+
+    <table style="width: 100%; border-collapse: collapse;">
+      <thead>
+        <tr style="border-bottom: 1px solid #e2e8f0; text-align: left; color: #64748b; font-size: 13px;">
+          <th style="padding: 12px;">NAME</th>
+          <th style="padding: 12px;">EMAIL</th>
+          <th style="padding: 12px;">ROLE</th>
+          <th style="padding: 12px;">STATUS</th>
+          <th style="padding: 12px; text-align: right;">ACTIONS</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let user of filteredUsers" style="border-bottom: 1px solid #e2e8f0; font-size: 14px;">
+          <td style="padding: 12px; font-weight: 500;">{{ user.name }}</td>
+          <td style="padding: 12px; color: #64748b;">{{ user.email }}</td>
+          <td style="padding: 12px;">
+             <span style="background: #e0e7ff; color: #4338ca; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">{{ user.role }}</span>
+          </td>
+          <td style="padding: 12px;">
+            <span [ngStyle]="{'background': user.active ? '#dcfce7' : '#fee2e2', 'color': user.active ? '#166534' : '#991b1b'}" style="padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 600;">
+              {{ user.active ? 'Active' : 'Blocked' }}
+            </span>
+          </td>
+          <td style="padding: 12px; text-align: right;">
+            <button (click)="toggleStatus(user.id)" style="background: transparent; border: 1px solid #cbd5e1; color: #475569; padding: 4px 10px; border-radius: 4px; font-size: 12px; cursor: pointer;">
+              {{ user.active ? 'Deactivate' : 'Activate' }}
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

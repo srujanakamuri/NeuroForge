@@ -1,0 +1,136 @@
+
+:host {
+  display: block;
+  min-height: 100vh;
+  background: #F0EEFF;
+}
+
+.profile-container {
+  width: 100%;
+  min-height: 100vh;
+  padding: 40px;
+  box-sizing: border-box;
+  background: #F0EEFF;
+  color: #292F83;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+.page-title {
+  color: #354BA9;
+  font-size: 30px;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.page-subtitle {
+  color: #77739B;
+  font-size: 14px;
+  margin: 0 0 30px;
+}
+
+.profile-card {
+  background: #FFFFFF;
+  border: 1px solid #DDD6FE;
+  border-radius: 16px;
+  padding: 30px;
+  margin-bottom: 25px;
+  box-shadow: 0 5px 20px rgba(75, 63, 150, 0.08);
+}
+
+.profile-card h2 {
+  color: #5140A7;
+  font-size: 20px;
+  font-weight: 650;
+  margin: 0 0 25px;
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+  margin-bottom: 25px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  color: #393568;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.form-group input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 14px;
+  background: #F8F7FF;
+  border: 1px solid #D8D2F0;
+  border-radius: 9px;
+  color: #292F83;
+  font-size: 14px;
+  outline: none;
+}
+
+.form-group input:focus {
+  border-color: #8963E8;
+  box-shadow: 0 0 0 3px rgba(137, 99, 232, 0.15);
+}
+
+.form-group input::placeholder {
+  color: #A5A0BD;
+}
+
+.save-btn,
+.password-btn {
+  padding: 13px 25px;
+  border: none;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.save-btn {
+  background: #354BA9;
+}
+
+.save-btn:hover {
+  background: #292F83;
+}
+
+.password-btn {
+  background: #8963E8;
+}
+
+.password-btn:hover {
+  background: #7048D0;
+}
+
+.success-message {
+  background: #EDE9FE;
+  color: #5140A7;
+  border: 1px solid #C4B5FD;
+  padding: 14px;
+  border-radius: 9px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 650px) {
+  .profile-container {
+    padding: 20px;
+  }
+
+  .profile-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .profile-card {
+    padding: 20px;
+  }
+}

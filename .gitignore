@@ -1,0 +1,23 @@
+# Angular frontend
+neuroforge-frontend/node_modules/
+neuroforge-frontend/dist/
+neuroforge-frontend/.angular/
+
+# Spring Boot backend
+nexus/target/
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+
+# IDE files
+.idea/
+*.iml
+
+# Logs
+*.log
+
+# OS files
+Thumbs.db
+.DS_Store

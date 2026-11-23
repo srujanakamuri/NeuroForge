@@ -1,0 +1,126 @@
+
+<div class="reports-container">
+
+  <div class="page-heading">
+    <div>
+      <h1>Reports & Analytics</h1>
+      <p>Get an overview of users, projects and task performance</p>
+    </div>
+    <div class="heading-icon">📈</div>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="reports-grid">
+
+    <div class="report-card users-card">
+      <div class="report-icon">👥</div>
+      <p>Total Users</p>
+      <h2>{{ totalUsers }}</h2>
+      <span>Registered workspace users</span>
+    </div>
+
+    <div class="report-card projects-card">
+      <div class="report-icon">📁</div>
+      <p>Total Projects</p>
+      <h2>{{ totalProjects }}</h2>
+      <span>Projects in the workspace</span>
+    </div>
+
+    <div class="report-card tasks-card">
+      <div class="report-icon">📝</div>
+      <p>Total Tasks</p>
+      <h2>{{ totalTasks }}</h2>
+      <span>Tasks across projects</span>
+    </div>
+
+    <div class="report-card completed-card">
+      <div class="report-icon">✅</div>
+      <p>Completed Tasks</p>
+      <h2>{{ completedTasks }}</h2>
+      <span>Successfully completed</span>
+    </div>
+
+  </div>
+
+  <!-- TASK PERFORMANCE -->
+  <div class="performance-card">
+
+    <div class="section-heading">
+      <h2>Task Performance</h2>
+      <p>Current distribution of tasks by status</p>
+    </div>
+
+    <div class="performance-row">
+      <div class="performance-label">
+        <span>Completed</span>
+        <strong>{{ completedTasks }}</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill completed-fill"
+             [style.width]="getPercent(completedTasks, totalTasks)">
+        </div>
+      </div>
+    </div>
+
+    <div class="performance-row">
+      <div class="performance-label">
+        <span>In Progress</span>
+        <strong>{{ inProgressTasks }}</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill progress-fill-purple"
+             [style.width]="getPercent(inProgressTasks, totalTasks)">
+        </div>
+      </div>
+    </div>
+
+    <div class="performance-row">
+      <div class="performance-label">
+        <span>To Do</span>
+        <strong>{{ todoTasks }}</strong>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill todo-fill"
+             [style.width]="getPercent(todoTasks, totalTasks)">
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- PROJECT DETAILS -->
+  <div class="project-report-card">
+
+    <div class="section-heading">
+      <h2>Project Overview</h2>
+      <p>Projects currently available in your workspace</p>
+    </div>
+
+    <div class="project-list" *ngIf="projects.length > 0; else noProjects">
+
+      <div class="project-item" *ngFor="let project of projects; let i = index">
+        <div class="project-number">{{ i + 1 }}</div>
+
+        <div class="project-details">
+          <div class="project-fields">
+            <div class="project-field" *ngFor="let field of (project | keyvalue)">
+              <span class="project-field-name">{{ field.key }}</span>
+              <span class="project-field-value">{{ field.value | json }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <ng-template #noProjects>
+      <div class="empty-projects">
+        <div>📁</div>
+        <h3>No projects available</h3>
+        <p>Project details will appear here when available.</p>
+      </div>
+    </ng-template>
+
+  </div>
+
+</div>

@@ -1,0 +1,32 @@
+:root {
+  /* ROYAL BLUE THEME */
+  --primary: #2563eb;         /* Royal Blue */
+  --primary-hover: #1d4ed8; 
+  
+  /* SIDEBAR */
+  --sidebar-bg: #1e3a8a;      /* Deep Royal Blue */
+  --sidebar-hover: #1e40af;   
+  --sidebar-text: #e2e8f0;    
+  --sidebar-active: #2563eb;  
+
+  /* BACKGROUNDS */
+  --bg-main: #f8fafc;         /* Clean light background */
+  --bg-card: #ffffff;         /* White cards */
+  
+  /* TEXT */
+  --text-main: #0f172a;       
+  --text-muted: #64748b;      
+  
+  /* STATUS */
+  --danger: #ef4444; 
+  --warning: #f59e0b; 
+  --success: #10b981; 
+  --border: #e2e8f0; 
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  margin: 0;
+}
