@@ -1,0 +1,133 @@
+<div class="devops-container">
+  <h2>CI/CD Pipeline Dashboard</h2>
+   <p class="subtitle">Monitor pipeline stages, releases, and deployments.</p>
+
+  <div *ngIf="isLoading" class="loading">Loading DevOps Data...</div>
+    <!-- METRIC CARDS -->
+  <div class="stats-grid" *ngIf="metrics">
+    <div class="stat-card">
+      <div class="stat-top">Daily Builds <span>🏗️</span></div>
+      <h2>{{ metrics.dailyBuilds }}</h2>
+      <p>Builds executed today</p>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">Success Rate <span>📈</span></div>
+      <h2>{{ metrics.successRate }}%</h2>
+      <p>Pipeline success rate</p>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">Avg Deploy Time <span>⏱️</span></div>
+      <h2>{{ metrics.avgDeploymentTime }}m</h2>
+      <p>Average time to deploy</p>
+    </div>
+    <div class="stat-card">
+      <div class="stat-top">Build Stages <span>⚙️</span></div>
+      <h2>{{ metrics.buildStages }}</h2>
+      <p>Active pipeline stages</p>
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">Loading DevOps Data...</div>
+
+    <!-- PIPELINE STAGES -->
+  <div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+      <h3 style="margin: 0;">Current Pipeline Status</h3>
+      <button (click)="triggerDeployment()" class="btn btn-primary" style="background: #6366f1; color: white; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;">
+        ▶ Trigger New Deployment
+      </button>
+    </div>
+    
+    <div class="pipeline-flow">
+      <ng-container *ngFor="let stage of pipelineStages; let i = index">
+        <div class="stage-box" [ngClass]="stage.status.toLowerCase()">
+          <h4>{{ stage.stageName }}</h4>
+          <span class="status">{{ stage.status }}</span>
+          <small>{{ stage.executionTimeMs }}ms</small>
+        </div>
+        <!-- Arrow between stages -->
+        <div class="arrow" *ngIf="i < pipelineStages.length - 1">➔</div>
+      </ng-container>
+    </div>
+  </div>
+     <!-- BUILD TRACKING (Milestone 3) -->
+  <div class="card" style="margin-bottom: 20px;">
+    <h3>Recent Build History</h3>
+    <table class="release-table">
+      <thead>
+        <tr>
+          <th>Build Number</th>
+          <th>Branch</th>
+          <th>Status</th>
+          <th>Execution Time</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>#1045</strong></td>
+          <td>main</td>
+          <td><span class="badge success">SUCCESS</span></td>
+          <td>1m 42s</td>
+        </tr>
+        <tr>
+          <td><strong>#1044</strong></td>
+          <td>feature/login</td>
+          <td><span class="badge failed">FAILED</span></td>
+          <td>0m 45s</td>
+        </tr>
+        <tr>
+          <td><strong>#1043</strong></td>
+          <td>main</td>
+          <td><span class="badge success">SUCCESS</span></td>
+          <td>1m 38s</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <!-- RELEASE HISTORY -->
+  <div class="card">
+    <h3>Release History</h3>
+    <table class="release-table">
+      <thead>
+        <tr>
+          <th>Version</th>
+          <th>Date</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+            <tbody>
+        <tr *ngFor="let release of releaseHistory">
+          <td><strong>{{ release.version }}</strong></td>
+          <td>{{ release.releaseDate | date:'medium' }}</td>
+          <td>
+            <span class="badge" 
+                  [ngClass]="{
+                    'success': release.status === 'SUCCESS',
+                    'failed': release.status === 'FAILED',
+                    'pending': release.status === 'IN_PROGRESS',
+                    'rolled-back': release.status === 'ROLLED_BACK'
+                  }">
+              {{ release.status.replace('_', ' ') }}
+            </span>
+          </td>
+          <td>
+            <button *ngIf="release.status === 'IN_PROGRESS'" 
+                    class="btn-approve" 
+                    (click)="approveRelease(release.id)">
+              ✓ Approve Deploy
+            </button>
+            <button *ngIf="release.status === 'SUCCESS'" 
+                    class="btn-rollback" 
+                    (click)="rollback(release.id)">
+              ⏪ Rollback
+            </button>
+            <span *ngIf="release.status === 'FAILED' || release.status === 'ROLLED_BACK'" style="color: #94a3b8; font-size: 12px;">
+              No Actions
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

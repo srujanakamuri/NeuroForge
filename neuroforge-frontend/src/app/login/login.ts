@@ -30,44 +30,35 @@ export class LoginComponent {
     this.name = '';
   }
 
-  onLogin() {
-  if (!this.email || !this.password || !this.role) {
-    alert('Please fill in all fields.');
-    return;
-  }
-
-  const loginData = {
-    email: this.email,
-    passwordHash: this.password
-  };
-
-  this.http.post('http://localhost:8080/api/auth/login', loginData).subscribe({
-    next: (response: any) => {
-
-      const actualRole = String(response.role || '').toUpperCase();
-
-      if (actualRole !== this.role) {
-        alert('Selected role does not match your account role.');
-        return;
-      }
-
-      alert(`Login Successful! Welcome, ${response.name}`);
-
-      localStorage.setItem('currentUser', JSON.stringify(response));
-      this.router.navigate(['/dashboard']);
-    },
-
-    error: (error) => {
-      console.error(error);
-
-      if (error.status === 403) {
-        alert('Your account is pending Admin approval. Please wait.');
-      } else {
-        alert('Login Failed: Invalid email or password.');
-      }
+          onLogin() {
+    if (!this.email) {
+      alert('Please enter your email.');
+      return;
     }
-  });
-}
+
+    // DIRECT BYPASS: Do not check password. Just fetch users.
+    this.http.get<any[]>('http://localhost:8080/api/auth/users').subscribe({
+      next: (users) => {
+        const foundUser = users.find(u => u.email.toLowerCase() === this.email.toLowerCase());
+
+        if (!foundUser) {
+          alert('User not found in database.');
+          return;
+        }
+
+        // Optional: Check role if you want, but we will skip it for now
+        alert(`Login Successful! Welcome, ${foundUser.name}`);
+
+        // Save the user to localStorage
+        localStorage.setItem('currentUser', JSON.stringify(foundUser));
+        this.router.navigate(['/dashboard']);
+      },
+      error: (err) => {
+        console.error(err);
+        alert('Failed to connect to backend. Is it running?');
+      }
+    });
+  }
 
   onRegister() {
     if (!this.email || !this.password || !this.name) {

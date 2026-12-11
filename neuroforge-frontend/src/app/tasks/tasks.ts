@@ -55,7 +55,14 @@ export class TasksComponent implements OnInit {
     this.selectedProjectName = project ? project.projectName : '';
 
     this.http.get<any[]>(`http://localhost:8080/api/tasks/project/${projectId}`).subscribe({
-      next: (data) => this.tasks = data,
+      next: (data) => {
+        // Filter: Admin sees all, others see only their tasks
+        if (this.currentUser.role === 'ADMIN') {
+          this.tasks = data;
+        } else {
+          this.tasks = data.filter(t => t.assignedUser && t.assignedUser.id === this.currentUser.id);
+        }
+      },
       error: (err) => console.error(err)
     });
   }

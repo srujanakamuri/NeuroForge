@@ -1,39 +1,11 @@
+<div style="display: flex; height: 100vh; background-color: #f3f0ff; overflow: hidden;">
 
-<div class="app-layout">
+  <!-- Sidebar: Hidden on login and dashboard -->
+  <app-sidebar *ngIf="!isPublicPage && !isDashboardPage" style="flex-shrink: 0; overflow-y: auto;"></app-sidebar>
 
-  <!-- MASTER SIDEBAR: Hidden on login and dashboard pages -->
-  <aside class="master-sidebar" *ngIf="!isPublicPage && !isDashboardPage">
-
-    <div class="sidebar-brand">
-      <div class="brand-logo">N</div>
-      <div>
-        <h2>NeuroForge Nexus</h2>
-        <p>Software Lifecycle Platform</p>
-      </div>
-    </div>
-
-    <nav class="sidebar-menu">
-      <a routerLink="/dashboard" routerLinkActive="active">📊 Overview</a>
-      <a routerLink="/users" routerLinkActive="active">👥 Users</a>
-      <a routerLink="/roles" routerLinkActive="active">🛡️ Roles</a>
-      <a routerLink="/projects" routerLinkActive="active">📁 Projects</a>
-      <a routerLink="/tasks" routerLinkActive="active">✅ Tasks</a>
-      <a routerLink="/notifications" routerLinkActive="active">🔔 Notifications</a>
-      <a routerLink="/audit-logs" routerLinkActive="active">📋 Audit Logs</a>
-      <a routerLink="/reports" routerLinkActive="active">📈 Reports</a>
-      <a routerLink="/profile" routerLinkActive="active">👤 My Profile</a>
-    </nav>
-
-  </aside>
-
-  <!-- MAIN CONTENT -->
-  <main
-    class="main-content"
-    [class.public-content]="isPublicPage"
-    [class.dashboard-content]="isDashboardPage">
-
+  <!-- Main content -->
+  <main style="flex: 1; overflow-y: auto; height: 100%;">
     <router-outlet></router-outlet>
-
   </main>
 
 </div>

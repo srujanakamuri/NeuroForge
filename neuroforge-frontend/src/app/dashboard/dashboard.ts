@@ -1,15 +1,15 @@
-
-import { Component, OnInit } from '@angular/core';
-import { HttpClient, HttpClientModule } from '@angular/common/http';
+import { DevopsComponent } from './devops/devops';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { HttpClient, HttpClientModule, HttpHeaders } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { FilterStatusPipe } from '../filter.pipe';
 
 interface DashboardUser {
   id: number;
   name: string;
   role: string;
+  email?: string; // <--- ADD THIS LINE
 }
 
 interface DashboardProject {
@@ -19,15 +19,44 @@ interface DashboardProject {
   status?: string;
 }
 
+interface DashboardSprint {
+  id: number;
+  name: string;
+  goal: string;
+  startDate: string;
+  endDate: string;
+  status: string;
+}
+
 interface DashboardTask {
   id: number;
   title: string;
   description?: string;
   status: string;
+  priority?: string;
+  dueDate?: string;
+   storyPoints?: number;
   assignedUser?: DashboardUser;
   project?: {
     id: number;
   };
+  sprint?: {
+    id: number;
+    name: string;
+  };
+}
+interface SystemEvent {
+  id: number;
+  eventType: string;
+  details: string;
+  timestamp: string;
+}
+interface AuditLog {
+  id: number;
+  action: string;
+  performedBy: string;
+  details: string;
+  timestamp?: string;
 }
 
 @Component({
@@ -37,23 +66,30 @@ interface DashboardTask {
     CommonModule,
     FormsModule,
     HttpClientModule,
-    FilterStatusPipe
+    DevopsComponent // <-- MAKE SURE THIS IS ONLY HERE ONCE
   ],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css']
 })
 export class DashboardComponent implements OnInit {
 
-  private readonly API_URL = 'http://localhost:8080/api';
+ private readonly API_URL = '/api';
 
   currentUser: DashboardUser | null = null;
 
   users: DashboardUser[] = [];
   pendingUsers: DashboardUser[] = [];
   projects: DashboardProject[] = [];
+  auditLogs: AuditLog[] = [];
 
-  dashboardTasks: DashboardTask[] = [];
+    dashboardTasks: DashboardTask[] = [];
   tasks: DashboardTask[] = [];
+  systemEvents: SystemEvent[] = []; // <--- ADD THIS LINE
+  isLoadingTasks  = false;
+
+  // NEW: For Viewing Team Members
+  selectedProjectMembers: DashboardUser[] = [];
+  viewingProjectMembers: boolean = false;
 
   activeSection = 'overview';
   today = new Date();
@@ -70,8 +106,14 @@ export class DashboardComponent implements OnInit {
 
   selectedProjectId: number | null = null;
   selectedUserId: number | null = null;
-  selectedProjectForTasks: number | null = null;
+    selectedProjectForTasks: number | null = null;
+  lastSelectedProjectForTasks: number | null = null;
   selectedManagerId: number | null = null;
+  selectedProjectForTeam: number | null = null;
+  projectTeamMembers: DashboardUser[] = [];
+  isLoadingTeam = false;
+
+    sprints: DashboardSprint[] = [];
 
   newProject = {
     projectName: '',
@@ -79,36 +121,37 @@ export class DashboardComponent implements OnInit {
     manager: { id: 0 }
   };
 
-  newTask = {
+  newSprint = { name: '', goal: '', startDate: '', endDate: '', status: 'PLANNED' };
+
+      newTask = {
     title: '',
     description: '',
+    priority: 'MEDIUM',
+    dueDate: '',
+    storyPoints: 0,
     project: { id: 0 },
-    assignedUser: { id: 0 }
+    assignedUser: { id: 0 },
+    sprint: { id: 0 }
   };
 
-  constructor(
-    private http: HttpClient,
-    private router: Router
-  ) {}
+ constructor(
+  private http: HttpClient,
+  private router: Router,
+  private cdr: ChangeDetectorRef
+) {}
 
-  // CURRENT USER ROLE
   get userRole(): string {
-    return (this.currentUser?.role || '')
-      .trim()
-      .toUpperCase();
+    return (this.currentUser?.role || '').trim().toUpperCase();
   }
 
-  // GET PROJECT MANAGERS
   get projectManagers(): DashboardUser[] {
     return this.users.filter(
       user => user.role?.trim().toUpperCase() === 'PROJECT_MANAGER'
     );
   }
 
-  // ROLE-BASED MENUS
   get menuItems() {
     const menus: Record<string, any[]> = {
-
       ADMIN: [
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'users', label: 'User Management', icon: '👥' },
@@ -118,7 +161,6 @@ export class DashboardComponent implements OnInit {
         { id: 'notifications', label: 'Notifications', icon: '🔔' },
         { id: 'audit', label: 'Audit Logs', icon: '📝' }
       ],
-
       PROJECT_MANAGER: [
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'My Projects', icon: '📁' },
@@ -126,21 +168,18 @@ export class DashboardComponent implements OnInit {
         { id: 'users', label: 'Team Members', icon: '👥' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ],
-
       DEVELOPER: [
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'My Projects', icon: '📁' },
         { id: 'tasks', label: 'My Development Tasks', icon: '💻' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ],
-
       TESTER: [
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'Assigned Projects', icon: '📁' },
         { id: 'tasks', label: 'Testing Tasks', icon: '🧪' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ],
-
       DEVOPS: [
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'Projects', icon: '📁' },
@@ -148,121 +187,107 @@ export class DashboardComponent implements OnInit {
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ]
     };
-
     return menus[this.userRole] || [];
   }
 
-  // INITIALIZATION
   ngOnInit(): void {
     const userStr = localStorage.getItem('currentUser');
-
     if (!userStr) {
       this.router.navigate(['/login']);
       return;
     }
-
     try {
       this.currentUser = JSON.parse(userStr);
-
       if (!this.currentUser?.id) {
         localStorage.removeItem('currentUser');
         this.router.navigate(['/login']);
         return;
       }
-
       this.loadDashboardData();
-
     } catch {
       localStorage.removeItem('currentUser');
       this.router.navigate(['/login']);
     }
   }
 
-  // LOAD ALL DASHBOARD DATA
-  loadDashboardData(): void {
+   loadDashboardData(): void {
     this.isLoading = true;
-
-    if (
-      this.userRole === 'ADMIN' ||
-      this.userRole === 'PROJECT_MANAGER'
-    ) {
+    this.loadSprints();
+    
+    if (this.userRole === 'ADMIN' || this.userRole === 'PROJECT_MANAGER') {
       this.loadUsers();
     }
-
     if (this.userRole === 'ADMIN') {
       this.loadPendingUsers();
     }
-
+    
     this.loadProjects();
   }
 
-  // NAVIGATION
-  navigateTo(section: string): void {
-    this.activeSection = section;
+   navigateTo(section: string): void {
+  this.activeSection = section;
 
-    this.successMessage = '';
-    this.errorMessage = '';
+  this.successMessage = '';
+  this.errorMessage = '';
+  this.viewingProjectMembers = false;
 
-    if (section === 'overview') {
-      this.loadDashboardTasks();
-    }
+  if (section === 'overview') {
+    this.loadDashboardTasks();
+  }
 
     if (section === 'users') {
+    if (this.userRole === 'ADMIN') {
       this.loadUsers();
-
-      if (this.userRole === 'ADMIN') {
-        this.loadPendingUsers();
-      }
-    }
-
-    if (section === 'projects') {
-      this.loadProjects();
-    }
-
-    if (section === 'tasks') {
-      this.tasks = [];
-      this.selectedProjectForTasks = null;
+      this.loadPendingUsers();
+    } else if (this.userRole === 'PROJECT_MANAGER') {
+      this.selectedProjectForTeam = null;
+      this.projectTeamMembers = [];
     }
   }
+
+  if (section === 'projects') {
+    this.loadProjects();
+  }
+
+   if (section === 'tasks') {
+  this.selectedProjectForTasks = null;
+  this.lastSelectedProjectForTasks = null;
+  this.tasks = [];
+  this.isLoadingTasks = false;
+}
+
+    if (section === 'audit' && this.userRole === 'ADMIN') {
+    this.loadAuditLogs();
+  }
+
+  if (section === 'notifications') {
+    this.loadSystemEvents();
+  }
+}
 
   getSectionTitle(): string {
-    return this.menuItems.find(
-      item => item.id === this.activeSection
-    )?.label || 'Dashboard';
+    return this.menuItems.find(item => item.id === this.activeSection)?.label || 'Dashboard';
   }
 
-  // ROLE PERMISSIONS
   canCreateProject(): boolean {
-    return ['ADMIN', 'PROJECT_MANAGER']
-      .includes(this.userRole);
+    return ['ADMIN', 'PROJECT_MANAGER'].includes(this.userRole);
   }
 
   canManageProjects(): boolean {
-    return ['ADMIN', 'PROJECT_MANAGER']
-      .includes(this.userRole);
+    return ['ADMIN', 'PROJECT_MANAGER'].includes(this.userRole);
   }
 
   canManageTasks(): boolean {
-    return ['ADMIN', 'PROJECT_MANAGER']
-      .includes(this.userRole);
+    return ['ADMIN', 'PROJECT_MANAGER'].includes(this.userRole);
   }
 
   canUpdateTasks(): boolean {
-    return [
-      'ADMIN',
-      'PROJECT_MANAGER',
-      'DEVELOPER',
-      'TESTER',
-      'DEVOPS'
-    ].includes(this.userRole);
+    return ['DEVELOPER', 'TESTER', 'DEVOPS'].includes(this.userRole);
   }
 
-  // LOAD PROJECTS BASED ON ROLE
   loadProjects(): void {
     if (!this.currentUser) return;
-
     let url = '';
-
     if (this.userRole === 'ADMIN') {
       url = `${this.API_URL}/projects`;
     } else if (this.userRole === 'PROJECT_MANAGER') {
@@ -275,82 +300,82 @@ export class DashboardComponent implements OnInit {
       next: data => {
         this.projects = data || [];
         this.totalProjects = this.projects.length;
-
-        this.loadDashboardTasks();
-
-        this.isLoading = false;
+        this.loadDashboardTasks(); 
       },
       error: error => {
         console.error('Project loading error:', error);
-
         this.projects = [];
         this.totalProjects = 0;
         this.dashboardTasks = [];
         this.tasks = [];
-
         this.isLoading = false;
-
-        this.showError(
-          'Unable to load projects. Check backend connection.'
-        );
+        this.showError('Unable to load projects. Check backend connection.');
       }
     });
   }
 
-  // FILTER TASKS BASED ON ROLE
-  filterTasksByRole(
-    taskList: DashboardTask[]
-  ): DashboardTask[] {
-
-    if (!this.currentUser) {
-      return [];
-    }
-
-    if (this.userRole === 'ADMIN') {
-      return taskList;
-    }
-
+  filterTasksByRole(taskList: DashboardTask[]): DashboardTask[] {
+    if (!this.currentUser) return [];
+    if (this.userRole === 'ADMIN') return taskList;
     if (this.userRole === 'PROJECT_MANAGER') {
-      const projectIds = this.projects.map(
-        project => project.id
-      );
-
-      return taskList.filter(task =>
-        projectIds.includes(task.project?.id ?? -1)
-      );
+      const projectIds = this.projects.map(project => project.id);
+      return taskList.filter(task => projectIds.includes(task.project?.id ?? -1));
     }
-
-    return taskList.filter(task =>
-      task.assignedUser?.id === this.currentUser?.id
-    );
+    return taskList.filter(task => {
+      const assignedId = task.assignedUser?.id;
+      return assignedId === this.currentUser?.id;
+    });
   }
 
-  // LOAD TASKS FOR DASHBOARD STATISTICS
   loadDashboardTasks(): void {
-    this.http.get<DashboardTask[]>(
-      `${this.API_URL}/tasks/all`
-    ).subscribe({
+    this.http.get<DashboardTask[]>(`${this.API_URL}/tasks/all`).subscribe({
       next: data => {
-        this.dashboardTasks = this.filterTasksByRole(
-          data || []
-        );
+        this.dashboardTasks = this.filterTasksByRole(data || []);
+        this.isLoading = false;
       },
       error: error => {
-        console.error(
-          'Dashboard task loading error:',
-          error
-        );
-
+        console.error('Dashboard task loading error:', error);
         this.dashboardTasks = [];
+        this.isLoading = false;
       }
     });
   }
 
-  // LOAD USERS
+        loadSprints(): void {
+    this.http.get<DashboardSprint[]>(`${this.API_URL}/sprints`).subscribe({
+      next: (data) => {
+        this.sprints = data || [];
+        this.cdr.detectChanges(); // Force UI update
+      },
+      error: (err) => console.error('Sprint loading error', err)
+    });
+  }
+
+  // ADD THIS NEW METHOD
+  loadSystemEvents(): void {
+    this.http.get<SystemEvent[]>(`${this.API_URL}/events`).subscribe({
+      next: (data) => this.systemEvents = data || [],
+      error: (err) => console.error('Error loading events', err)
+    });
+  }
+
+  createSprint(): void {
+    if (!this.newSprint.name.trim() || !this.newSprint.startDate || !this.newSprint.endDate) {
+      this.showError('Enter sprint name, start date, and end date.');
+      return;
+    }
+    this.http.post<DashboardSprint>(`${this.API_URL}/sprints`, this.newSprint).subscribe({
+      next: () => {
+        this.showSuccess('Sprint created!');
+        this.newSprint = { name: '', goal: '', startDate: '', endDate: '', status: 'PLANNED' };
+        this.loadSprints();
+      },
+      error: () => this.showError('Failed to create sprint')
+    });
+  }
+
   loadUsers(): void {
-    this.http.get<DashboardUser[]>(
-      `${this.API_URL}/auth/users`
-    ).subscribe({
+    this.http.get<DashboardUser[]>(`${this.API_URL}/auth/users`).subscribe({
       next: data => {
         this.users = data || [];
         this.totalUsers = this.users.length;
@@ -362,410 +387,414 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  // LOAD PENDING USERS
   loadPendingUsers(): void {
     if (this.userRole !== 'ADMIN') return;
-
-    this.http.get<DashboardUser[]>(
-      `${this.API_URL}/auth/pending`
-    ).subscribe({
+    this.http.get<DashboardUser[]>(`${this.API_URL}/auth/pending`).subscribe({
       next: data => {
         this.pendingUsers = data || [];
         this.pendingApprovals = this.pendingUsers.length;
       },
       error: error => {
         console.error('Pending users error:', error);
-
         this.pendingUsers = [];
         this.pendingApprovals = 0;
       }
     });
   }
 
-  // APPROVE USER
-  approveUser(userId: number): void {
-    if (
-      this.userRole !== 'ADMIN' ||
-      this.actionInProgress
-    ) {
-      return;
-    }
+    loadAuditLogs(): void {
+    const headers = new HttpHeaders().set('X-User-Role', this.userRole);
+    this.http.get<AuditLog[]>(`${this.API_URL}/auth/audit-logs`, { headers }).subscribe({
+      next: data => this.auditLogs = data || [],
+      error: error => {
+        console.error('Audit logs error:', error);
+        this.auditLogs = [];
+      }
+    });
+  }
 
+      approveUser(userId: number): void {
+    if (this.userRole !== 'ADMIN' || this.actionInProgress) return;
     this.actionInProgress = true;
-
-    this.http.post(
-      `${this.API_URL}/auth/approve/${userId}`,
-      {},
-      { responseType: 'text' }
-    ).subscribe({
+    const headers = new HttpHeaders().set('X-User-Role', this.userRole);
+    this.http.post(`${this.API_URL}/auth/approve/${userId}`, {}, { headers, responseType: 'text' }).subscribe({
       next: () => {
         this.actionInProgress = false;
-
-        this.showSuccess(
-          'User approved successfully!'
-        );
-
+        this.showSuccess('User approved successfully!');
         this.loadPendingUsers();
         this.loadUsers();
       },
       error: error => {
         console.error('Approval error:', error);
-
         this.actionInProgress = false;
         this.showError('Failed to approve user.');
       }
     });
   }
 
-  // CREATE PROJECT
   createProject(): void {
-
     if (!this.canCreateProject()) {
-      this.showError(
-        'You do not have permission to create projects.'
-      );
+      this.showError('You do not have permission to create projects.');
       return;
     }
-
-    if (
-      !this.newProject.projectName.trim() ||
-      !this.newProject.description.trim()
-    ) {
-      this.showError(
-        'Enter project name and description.'
-      );
+    if (!this.newProject.projectName.trim() || !this.newProject.description.trim()) {
+      this.showError('Enter project name and description.');
       return;
     }
+    if (!this.currentUser || this.actionInProgress) return;
 
-    if (!this.currentUser || this.actionInProgress) {
-      return;
-    }
-
-    // Admin selects a Project Manager.
-    // Project Manager creates a project under their own account.
-    const managerId =
-      this.userRole === 'ADMIN'
-        ? this.selectedManagerId
-        : this.currentUser.id;
-
+    const managerId = this.userRole === 'ADMIN' ? this.selectedManagerId : this.currentUser.id;
     if (!managerId) {
       this.showError('Please select a Project Manager.');
       return;
     }
 
-    const projectData = {
-      ...this.newProject,
-      manager: {
-        id: managerId
-      }
-    };
-
+    const projectData = { ...this.newProject, manager: { id: managerId } };
     this.actionInProgress = true;
 
-    this.http.post(
-      `${this.API_URL}/projects`,
-      projectData
-    ).subscribe({
+    this.http.post(`${this.API_URL}/projects`, projectData).subscribe({
       next: () => {
         this.actionInProgress = false;
-
-        this.newProject = {
-          projectName: '',
-          description: '',
-          manager: {
-            id: this.currentUser!.id
-          }
-        };
-
+        this.newProject = { projectName: '', description: '', manager: { id: this.currentUser!.id } };
         this.selectedManagerId = null;
-
-        this.showSuccess(
-          'Project created successfully!'
-        );
-
+        this.showSuccess('Project created successfully!');
         this.loadProjects();
       },
       error: error => {
-        console.error(
-          'Project creation error:',
-          error
-        );
-
+        console.error('Project creation error:', error);
         this.actionInProgress = false;
-
-        this.showError(
-          error.error || 'Failed to create project.'
-        );
+        this.showError(error.error || 'Failed to create project.');
       }
     });
   }
 
-  // ASSIGN USER TO PROJECT
   assignUser(): void {
     if (!this.canManageProjects()) return;
-
-    if (
-      this.selectedProjectId === null ||
-      this.selectedUserId === null
-    ) {
-      this.showError(
-        'Select a project and a user.'
-      );
+    if (this.selectedProjectId === null || this.selectedUserId === null) {
+      this.showError('Select a project and a user.');
       return;
     }
-
     if (this.actionInProgress) return;
-
     this.actionInProgress = true;
 
-    this.http.post(
-      `${this.API_URL}/projects/${this.selectedProjectId}/assign/${this.selectedUserId}`,
-      {},
-      { responseType: 'text' }
-    ).subscribe({
+    this.http.post(`${this.API_URL}/projects/${this.selectedProjectId}/assign/${this.selectedUserId}`, {}, { responseType: 'text' }).subscribe({
       next: () => {
         this.actionInProgress = false;
-
         this.selectedProjectId = null;
         this.selectedUserId = null;
-
-        this.showSuccess(
-          'Team member assigned successfully!'
-        );
-
+        this.showSuccess('Team member assigned successfully!');
         this.loadProjects();
       },
       error: error => {
         console.error('Assignment error:', error);
-
         this.actionInProgress = false;
-        this.showError(
-          'Failed to assign team member.'
-        );
+        this.showError('Failed to assign team member.');
       }
     });
   }
 
-  // TASK PROJECT SELECTION
-  onTaskProjectChange(value: string): void {
-    if (!value) {
-      this.selectedProjectForTasks = null;
-      this.tasks = [];
-      return;
-    }
+  // NEW: Delete Project (Admin)
+    deleteProject(projectId: number): void {
+    if (this.userRole !== 'ADMIN') return;
+    if (!confirm('Are you sure you want to delete this project? All tasks inside will be lost.')) return;
 
-    const id = Number(value);
+    const headers = new HttpHeaders().set('X-User-Role', this.userRole);
 
-    if (!Number.isFinite(id) || id <= 0) {
-      this.showError('Invalid project selected.');
-      return;
-    }
-
-    this.loadTasks(id);
-  }
-
-  // LOAD TASKS FOR SELECTED PROJECT
-  loadTasks(projectId: number): void {
-    this.http.get<DashboardTask[]>(
-      `${this.API_URL}/tasks/project/${projectId}`
-    ).subscribe({
-      next: data => {
-        this.tasks = this.filterTasksByRole(
-          data || []
-        );
-
-        this.selectedProjectForTasks = projectId;
+    this.http.delete(`${this.API_URL}/projects/${projectId}`, { headers, responseType: 'text' }).subscribe({
+      next: () => {
+        this.showSuccess('Project deleted successfully');
+        this.loadProjects();
       },
-      error: error => {
-        console.error('Task loading error:', error);
+      error: (err) => this.showError('Failed to delete project')
+    });
+  }
 
-        this.tasks = [];
-        this.showError(
-          'Unable to load project tasks.'
-        );
+  // NEW: View Team Members (Admin)
+  
+viewProjectMembers(projectId: number): void {
+  this.viewingProjectMembers = true;
+  this.selectedProjectMembers = [];
+
+  console.log('Loading members for Project ID:', projectId);
+
+  this.http.get<DashboardUser[]>(
+    `${this.API_URL}/projects/${projectId}/members`
+  ).subscribe({
+    next: (data) => {
+      console.log('Members received from backend:', data);
+
+      this.selectedProjectMembers = data || [];
+
+      this.cdr.detectChanges();
+    },
+    error: (err) => {
+      console.error('Failed to load project members:', err);
+      this.viewingProjectMembers = false;
+      this.showError('Failed to load project members.');
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+// ADD THIS NEW METHOD
+viewManagerTeam(): void {
+  this.viewingProjectMembers = true;
+  this.selectedProjectMembers = [];
+
+  // If the manager has projects, get the members of the first project
+  if (this.projects.length > 0) {
+    const projectId = this.projects[0].id;
+    this.http.get<DashboardUser[]>(`${this.API_URL}/projects/${projectId}/members`).subscribe({
+      next: (data) => {
+        this.selectedProjectMembers = data || [];
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load project members:', err);
+        this.viewingProjectMembers = false;
+        this.showError('Failed to load project members.');
+        this.cdr.detectChanges();
+      }
+    });
+  } else {
+    this.showError('You have no projects.');
+    this.viewingProjectMembers = false;
+  }
+}
+
+
+  // NEW: Close Team Modal
+    closeProjectMembers(): void {
+    this.viewingProjectMembers = false;
+    this.selectedProjectMembers = [];
+  }
+
+  onTeamProjectChange(projectId: string): void {
+    if (!projectId) {
+      this.selectedProjectForTeam = null;
+      this.projectTeamMembers = [];
+      return;
+    }
+    const id = Number(projectId);
+    this.selectedProjectForTeam = id;
+    this.isLoadingTeam = true;
+
+    this.http.get<DashboardUser[]>(`${this.API_URL}/projects/${id}/members`).subscribe({
+      next: (data) => {
+        this.projectTeamMembers = data || [];
+        this.isLoadingTeam = false;
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error('Failed to load project team:', err);
+        this.projectTeamMembers = [];
+        this.isLoadingTeam = false;
+        this.showError('Failed to load team members.');
+        this.cdr.detectChanges();
       }
     });
   }
 
-  // CREATE TASK
+  // NEW: Delete Task (Admin)
+    deleteTask(taskId: number): void {
+    if (this.userRole !== 'ADMIN') return;
+    if (!confirm('Are you sure you want to delete this task?')) return;
+
+    const headers = new HttpHeaders().set('X-User-Role', this.userRole);
+
+    this.http.delete(`${this.API_URL}/tasks/${taskId}`, { headers, responseType: 'text' }).subscribe({
+      next: () => {
+        this.showSuccess('Task deleted successfully');
+        if (this.selectedProjectForTasks !== null) {
+          this.loadTasks(this.selectedProjectForTasks);
+        }
+        this.loadDashboardTasks();
+      },
+      error: (err) => this.showError('Failed to delete task')
+    });
+  }
+
+ onTaskProjectChange(value: string): void {
+  if (!value) {
+    this.selectedProjectForTasks = null;
+    this.lastSelectedProjectForTasks = null;
+    this.tasks = [];
+    return;
+  }
+
+  const id = Number(value);
+
+  if (!Number.isFinite(id) || id <= 0) {
+    this.showError('Invalid project selected.');
+    return;
+  }
+
+  this.loadTasks(id);
+}
+    openProjectTasks(projectId: number): void {
+  this.activeSection = 'tasks';
+  this.loadTasks(projectId);
+}
+
+  
+loadTasks(projectId: number): void {
+  this.isLoadingTasks = true;
+  this.selectedProjectForTasks = projectId;
+  this.lastSelectedProjectForTasks = projectId;
+
+  this.http.get<DashboardTask[]>(
+    `${this.API_URL}/tasks/project/${projectId}`
+  ).subscribe({
+    next: data => {
+
+      let filteredTasks = data || [];
+
+      // Normalize task status
+      filteredTasks = filteredTasks.map(task => {
+        let cleanStatus = (task.status || '')
+          .trim()
+          .toUpperCase()
+          .replace(/[\s-]+/g, '_');
+
+        return { ...task, status: cleanStatus };
+      });
+
+      // Filter tasks assigned to the logged-in user
+      if (
+        this.userRole !== 'ADMIN' &&
+        this.userRole !== 'PROJECT_MANAGER'
+      ) {
+        const currentId = Number(this.currentUser?.id);
+
+        filteredTasks = filteredTasks.filter(
+          task => Number(task.assignedUser?.id) === currentId
+        );
+      }
+
+      // Keep tasks belonging to the selected project
+      this.tasks = filteredTasks.filter(
+        task => Number(task.project?.id) === projectId
+      );
+
+      this.isLoadingTasks = false;
+
+      console.log('Logged-in role:', this.userRole);
+      console.log('Logged-in user ID:', this.currentUser?.id);
+      console.log('Loaded tasks:', this.tasks);
+      console.log('Loading state:', this.isLoadingTasks);
+
+      // Refresh Angular view
+      this.cdr.detectChanges();
+    },
+
+    error: error => {
+      this.isLoadingTasks = false;
+      this.tasks = [];
+
+      console.error('Task loading error:', error);
+
+      this.showError('Unable to load project tasks.');
+
+      this.cdr.detectChanges();
+    }
+  });
+}
+
+
   createTask(): void {
     if (!this.canManageTasks()) return;
-
-    if (
-      this.selectedProjectForTasks === null ||
-      !this.newTask.title.trim() ||
-      !this.newTask.assignedUser.id
-    ) {
-      this.showError(
-        'Select a project, task title and team member.'
-      );
+    if (this.selectedProjectForTasks === null || !this.newTask.title.trim() || !this.newTask.assignedUser.id) {
+      this.showError('Select a project, task title and team member.');
       return;
     }
-
     if (this.actionInProgress) return;
 
-    this.newTask.project.id =
-      this.selectedProjectForTasks;
-
+    this.newTask.project.id = this.selectedProjectForTasks;
     this.actionInProgress = true;
 
-    this.http.post(
-      `${this.API_URL}/tasks`,
-      this.newTask
-    ).subscribe({
+    this.http.post(`${this.API_URL}/tasks`, this.newTask).subscribe({
       next: () => {
         this.actionInProgress = false;
-
-        const projectId =
-          this.selectedProjectForTasks!;
-
-        this.newTask = {
-          title: '',
-          description: '',
-          project: { id: 0 },
-          assignedUser: { id: 0 }
-        };
-
-        this.showSuccess(
-          'Task created successfully!'
-        );
-
+        const projectId = this.selectedProjectForTasks!;
+        this.newTask = { title: '', description: '', priority: 'MEDIUM', dueDate: '', storyPoints: 0, project: { id: 0 }, assignedUser: { id: 0 }, sprint: { id: 0 } };
+        this.showSuccess('Task created successfully!');
         this.loadTasks(projectId);
         this.loadDashboardTasks();
       },
       error: error => {
         console.error('Task creation error:', error);
-
         this.actionInProgress = false;
         this.showError('Failed to create task.');
       }
     });
   }
 
-  // UPDATE TASK STATUS
-  updateTaskStatus(
-    taskId: number,
-    newStatus: string
-  ): void {
-
-    if (
-      !this.canUpdateTasks() ||
-      this.actionInProgress
-    ) {
-      return;
-    }
-
+  updateTaskStatus(taskId: number, newStatus: string): void {
+    if (!this.canUpdateTasks() || this.actionInProgress) return;
     this.actionInProgress = true;
 
-    this.http.put(
-      `${this.API_URL}/tasks/${taskId}/status/${newStatus}`,
-      {},
-      { responseType: 'text' }
-    ).subscribe({
+    this.http.put(`${this.API_URL}/tasks/${taskId}/status/${newStatus}`, {}, { responseType: 'text' }).subscribe({
       next: () => {
         this.actionInProgress = false;
-
-        this.showSuccess(
-          'Task status updated successfully!'
-        );
-
+        this.showSuccess('Task status updated successfully!');
         this.loadDashboardTasks();
-
         if (this.selectedProjectForTasks !== null) {
-          this.loadTasks(
-            this.selectedProjectForTasks
-          );
+          this.loadTasks(this.selectedProjectForTasks);
         }
       },
       error: error => {
-        console.error(
-          'Task status update error:',
-          error
-        );
-
+        console.error('Task status update error:', error);
         this.actionInProgress = false;
-        this.showError(
-          'Unable to update task status.'
-        );
+        this.showError('Unable to update task status.');
       }
     });
   }
 
-  // TASK STATISTICS
-  get taskStats() {
-    const normalize = (status?: string) =>
-      (status || '')
-        .toUpperCase()
-        .replace(/[\s-]+/g, '_');
-
+    get taskStats() {
+    const normalize = (status?: string) => (status || '').toUpperCase().replace(/[\s-]+/g, '_');
     return {
-      todo: this.dashboardTasks.filter(
-        task => normalize(task.status) === 'TODO'
-      ).length,
-
-      inProgress: this.dashboardTasks.filter(
-        task => normalize(task.status) === 'IN_PROGRESS'
-      ).length,
-
-      completed: this.dashboardTasks.filter(
-        task => normalize(task.status) === 'COMPLETED'
-      ).length
+      todo: this.dashboardTasks.filter(task => normalize(task.status) === 'TODO').length,
+      inProgress: this.dashboardTasks.filter(task => {
+        const s = normalize(task.status);
+        return s === 'IN_PROGRESS' || s === 'INPROGRESS' || s === 'ACTIVE';
+      }).length,
+      completed: this.dashboardTasks.filter(task => normalize(task.status) === 'COMPLETED').length
     };
   }
 
-  // ROLE STATISTICS
   get roleCounts() {
-    const roles = [
-      'ADMIN',
-      'DEVELOPER',
-      'TESTER',
-      'DEVOPS',
-      'PROJECT_MANAGER'
-    ];
-
+    const roles = ['ADMIN', 'DEVELOPER', 'TESTER', 'DEVOPS', 'PROJECT_MANAGER'];
     return roles.map(role => ({
       name: role,
-      count: this.users.filter(
-        user => user.role?.trim().toUpperCase() === role
-      ).length
+      count: this.users.filter(user => user.role?.trim().toUpperCase() === role).length
     }));
   }
 
   getRolePercentage(count: number): number {
-    return this.totalUsers > 0
-      ? count / this.totalUsers * 100
-      : 0;
+    return this.totalUsers > 0 ? count / this.totalUsers * 100 : 0;
   }
 
-  // GET USER INITIALS
   getInitials(name?: string): string {
     if (!name) return 'U';
-
-    return name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map(part =>
-        part.charAt(0).toUpperCase()
-      )
-      .join('');
+    return name.trim().split(/\s+/).slice(0, 2).map(part => part.charAt(0).toUpperCase()).join('');
   }
 
-  // SUCCESS MESSAGE
   showSuccess(message: string): void {
     this.successMessage = message;
     this.errorMessage = '';
   }
 
-  // ERROR MESSAGE
   showError(message: string): void {
     this.errorMessage = message;
     this.successMessage = '';
   }
 
-  // LOGOUT
-  logout(): void {
+  hasTasksWithStatus(status: string): boolean {
+    return this.tasks.some(t => (t.status || '').toUpperCase() === status.toUpperCase());
+  }
+
+   logout(): void {
     localStorage.removeItem('currentUser');
-    this.router.navigate(['/login']);
+    this.router.navigate(['/login']); // <--- ADD BRACKETS
   }
 }

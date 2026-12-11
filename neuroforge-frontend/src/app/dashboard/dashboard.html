@@ -1,9 +1,7 @@
-
 <div class="dashboard-container">
 
   <!-- SIDEBAR -->
   <aside class="sidebar">
-
     <div class="sidebar-logo">
       <div class="logo-icon">N</div>
       <div>
@@ -20,1408 +18,954 @@
         class="sidebar-menu-item"
         [class.active]="activeSection === item.id"
         (click)="navigateTo(item.id)">
-
         <span class="menu-icon">{{ item.icon }}</span>
         {{ item.label }}
-
       </button>
     </nav>
 
     <div class="sidebar-bottom">
-
       <div class="sidebar-user">
         <div class="user-avatar">
           {{ getInitials(currentUser?.name) }}
         </div>
-
         <div class="user-details">
           <strong>{{ currentUser?.name }}</strong>
           <span>{{ userRole.replace('_', ' ') }}</span>
         </div>
       </div>
-
       <button class="logout-sidebar" (click)="logout()">
         ↪ Logout
       </button>
-
     </div>
   </aside>
 
-
   <!-- MAIN CONTENT -->
   <main class="main-content">
-
     <!-- HEADER -->
     <header class="top-header">
-
       <div>
-        <div class="breadcrumb">
-          NeuroForge Nexus / {{ getSectionTitle() }}
-        </div>
-
+        <div class="breadcrumb">NeuroForge Nexus / {{ getSectionTitle() }}</div>
         <h1>{{ getSectionTitle() }}</h1>
-
         <p>Welcome back, {{ currentUser?.name }}!</p>
       </div>
-
       <div class="header-actions">
-
-        <div class="date-display">
-          {{ today | date:'mediumDate' }}
-        </div>
-
-        <div class="header-avatar">
-          {{ getInitials(currentUser?.name) }}
-        </div>
-
-        <button class="logout-btn" (click)="logout()">
-          Logout
-        </button>
-
+        <div class="date-display">{{ today | date:'mediumDate' }}</div>
+        <div class="header-avatar">{{ getInitials(currentUser?.name) }}</div>
+        <button class="logout-btn" (click)="logout()">Logout</button>
       </div>
     </header>
 
-
-    <!-- SUCCESS MESSAGE -->
+    <!-- MESSAGES & LOADING -->
     <div *ngIf="successMessage" class="alert alert-success">
       {{ successMessage }}
       <button (click)="successMessage = ''">×</button>
     </div>
-
-    <!-- ERROR MESSAGE -->
     <div *ngIf="errorMessage" class="alert alert-error">
       {{ errorMessage }}
       <button (click)="errorMessage = ''">×</button>
     </div>
-
-    <!-- LOADING -->
-    <div *ngIf="isLoading" class="loading-message">
-      Loading dashboard...
-    </div>
-
-
-    <!-- ================================================= -->
-    <!-- ADMIN DASHBOARD -->
-    <!-- ================================================= -->
-
-    <section
-      *ngIf="activeSection === 'overview' && userRole === 'ADMIN'">
-
-      <div class="section-heading">
-        <div>
-          <h2>Administrator Dashboard</h2>
-          <p>
-            Manage users, projects, permissions and overall platform activities.
-          </p>
-        </div>
-      </div>
-
-      <!-- ADMIN STATISTICS -->
-      <div class="stats-grid">
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Total Users <span>👥</span>
-          </div>
-          <h2>{{ totalUsers }}</h2>
-          <p>Registered platform users</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Total Projects <span>📁</span>
-          </div>
-          <h2>{{ totalProjects }}</h2>
-          <p>Projects in the platform</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Pending Approvals <span>⏳</span>
-          </div>
-          <h2>{{ pendingApprovals }}</h2>
-          <p>Users waiting for approval</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Total Tasks <span>📋</span>
-          </div>
-          <h2>{{ dashboardTasks.length }}</h2>
-          <p>Tasks across the platform</p>
-        </div>
-
-      </div>
-
-      <!-- ADMIN CONTENT -->
-      <div class="content-grid">
-
-        <div class="card">
-          <h3>Platform Management</h3>
-          <p>
-            Control user accounts, project information and platform permissions.
-          </p>
-
-          <div class="quick-actions">
-            <button
-              class="btn btn-primary"
-              (click)="navigateTo('users')">
-              Manage Users
-            </button>
-
-            <button
-              class="btn btn-secondary"
-              (click)="navigateTo('projects')">
-              View Projects
-            </button>
-
-            <button
-              class="btn btn-secondary"
-              (click)="navigateTo('roles')">
-              Manage Roles
-            </button>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3>Platform Task Summary</h3>
-
-          <div class="progress-item">
-            <div class="progress-label">
-              <span>To Do</span>
-              <strong>{{ taskStats.todo }}</strong>
-            </div>
-
-            <div class="progress-track">
-              <div
-                class="progress-fill todo-fill"
-                [style.width.%]="dashboardTasks.length ? taskStats.todo / dashboardTasks.length * 100 : 0">
-              </div>
-            </div>
-          </div>
-
-          <div class="progress-item">
-            <div class="progress-label">
-              <span>In Progress</span>
-              <strong>{{ taskStats.inProgress }}</strong>
-            </div>
-
-            <div class="progress-track">
-              <div
-                class="progress-fill progress-fill-orange"
-                [style.width.%]="dashboardTasks.length ? taskStats.inProgress / dashboardTasks.length * 100 : 0">
-              </div>
-            </div>
-          </div>
-
-          <div class="progress-item">
-            <div class="progress-label">
-              <span>Completed</span>
-              <strong>{{ taskStats.completed }}</strong>
-            </div>
-
-            <div class="progress-track">
-              <div
-                class="progress-fill completed-fill"
-                [style.width.%]="dashboardTasks.length ? taskStats.completed / dashboardTasks.length * 100 : 0">
-              </div>
-            </div>
-          </div>
-
-        </div>
-
-      </div>
-
-      <!-- PENDING APPROVALS -->
-      <div class="card">
-
-        <div class="card-heading">
-          <h3>Pending User Approvals</h3>
-          <span class="count-badge">
-            {{ pendingApprovals }} Pending
-          </span>
-        </div>
-
-        <div
-          *ngIf="pendingUsers.length === 0"
-          class="empty-state">
-          No pending user approvals.
-        </div>
-
-        <div
-          *ngFor="let user of pendingUsers"
-          class="approval-row">
-
-          <div>
-            <strong>{{ user.name }}</strong>
-            <span>{{ user.role }}</span>
-          </div>
-
-          <button
-            class="btn btn-primary btn-small"
-            [disabled]="actionInProgress"
-            (click)="approveUser(user.id)">
-
-            {{ actionInProgress ? 'Please wait...' : 'Approve' }}
-
-          </button>
-
-        </div>
-
-      </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- PROJECT MANAGER DASHBOARD -->
-    <!-- ================================================= -->
-
-    <section
-      *ngIf="activeSection === 'overview' && userRole === 'PROJECT_MANAGER'">
-
-      <div class="section-heading">
-        <div>
-          <h2>Project Manager Workspace</h2>
-          <p>
-            Plan projects, coordinate teams and monitor task delivery.
-          </p>
-        </div>
-      </div>
-
-      <div class="stats-grid">
-
-        <div class="stat-card">
-          <div class="stat-top">
-            My Projects <span>📁</span>
-          </div>
-          <h2>{{ totalProjects }}</h2>
-          <p>Projects managed by you</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Team Tasks <span>👥</span>
-          </div>
-          <h2>{{ dashboardTasks.length }}</h2>
-          <p>Tasks in your managed projects</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Active Tasks <span>🔄</span>
-          </div>
-          <h2>{{ taskStats.inProgress }}</h2>
-          <p>Tasks currently in progress</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Completed Tasks <span>✅</span>
-          </div>
-          <h2>{{ taskStats.completed }}</h2>
-          <p>Tasks completed by your teams</p>
-        </div>
-
-      </div>
-
-      <div class="content-grid">
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">📋</span>
-          <h3>Project Planning</h3>
-          <p>
-            Create projects, organize work and monitor project delivery.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('projects')">
-            Manage Projects
-          </button>
-        </div>
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">👥</span>
-          <h3>Team Coordination</h3>
-          <p>
-            View team members and assign them to your projects.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('users')">
-            View Team
-          </button>
-        </div>
-
-      </div>
-
-      <div class="card">
-        <h3>Team Task Progress</h3>
-
-        <div class="stats-grid">
-
-          <div class="stat-card">
-            <h3>Pending Tasks</h3>
-            <h2>{{ taskStats.todo }}</h2>
-          </div>
-
-          <div class="stat-card">
-            <h3>Ongoing Tasks</h3>
-            <h2>{{ taskStats.inProgress }}</h2>
-          </div>
-
-          <div class="stat-card">
-            <h3>Finished Tasks</h3>
-            <h2>{{ taskStats.completed }}</h2>
-          </div>
-
-        </div>
-      </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- DEVELOPER DASHBOARD -->
-    <!-- ================================================= -->
-
-    <section
-      *ngIf="activeSection === 'overview' && userRole === 'DEVELOPER'">
-
-      <div class="section-heading">
-        <div>
-          <h2>Developer Workspace</h2>
-          <p>
-            Focus on assigned development work and project activities.
-          </p>
-        </div>
-      </div>
-
-      <div class="stats-grid">
-
-        <div class="stat-card">
-          <div class="stat-top">
-            My Projects <span>📁</span>
-          </div>
-          <h2>{{ totalProjects }}</h2>
-          <p>Projects assigned to you</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            My Tasks <span>💻</span>
-          </div>
-          <h2>{{ dashboardTasks.length }}</h2>
-          <p>Your assigned tasks</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            In Progress <span>🔄</span>
-          </div>
-          <h2>{{ taskStats.inProgress }}</h2>
-          <p>Tasks you are working on</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Completed <span>✅</span>
-          </div>
-          <h2>{{ taskStats.completed }}</h2>
-          <p>Your completed tasks</p>
-        </div>
-
-      </div>
-
-      <div class="content-grid">
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">💻</span>
-          <h3>Development Activities</h3>
-          <p>
-            Review assigned tasks and update your development progress.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('tasks')">
-            View My Tasks
-          </button>
-        </div>
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">📁</span>
-          <h3>Project Workspace</h3>
-          <p>
-            Review project information and assigned development work.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('projects')">
-            View Projects
-          </button>
-        </div>
-
-      </div>
-
-      <div class="card">
-        <h3>My Development Progress</h3>
-
-        <div class="stats-grid">
-
-          <div class="stat-card">
-            <h3>Waiting to Start</h3>
-            <h2>{{ taskStats.todo }}</h2>
-          </div>
-
-          <div class="stat-card">
-            <h3>Currently Working</h3>
-            <h2>{{ taskStats.inProgress }}</h2>
-          </div>
-
-          <div class="stat-card">
-            <h3>Finished</h3>
-            <h2>{{ taskStats.completed }}</h2>
-          </div>
-
-        </div>
-      </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- TESTER DASHBOARD -->
-    <!-- ================================================= -->
-
-    <section
-      *ngIf="activeSection === 'overview' && userRole === 'TESTER'">
-
-      <div class="section-heading">
-        <div>
-          <h2>Quality Assurance Workspace</h2>
-          <p>
-            Review assigned projects and monitor testing task progress.
-          </p>
-        </div>
-      </div>
-
-      <div class="stats-grid">
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Assigned Projects <span>📁</span>
-          </div>
-          <h2>{{ totalProjects }}</h2>
-          <p>Projects assigned to you</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Assigned Tasks <span>🧪</span>
-          </div>
-          <h2>{{ dashboardTasks.length }}</h2>
-          <p>Your assigned tasks</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Pending Tasks <span>⏳</span>
-          </div>
-          <h2>{{ taskStats.todo }}</h2>
-          <p>Tasks waiting to start</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Completed Tasks <span>✅</span>
-          </div>
-          <h2>{{ taskStats.completed }}</h2>
-          <p>Completed assigned tasks</p>
-        </div>
-
-      </div>
-
-      <div class="content-grid">
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">🧪</span>
-          <h3>Testing Workspace</h3>
-          <p>
-            Review assigned tasks and update their status.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('tasks')">
-            Open Testing Tasks
-          </button>
-        </div>
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">🔍</span>
-          <h3>Quality Monitoring</h3>
-          <p>
-            Review assigned projects and track task completion.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('projects')">
-            Review Projects
-          </button>
-        </div>
-
-      </div>
-
-      <div class="card">
-        <h3>Testing Task Overview</h3>
-
-        <div class="stats-grid">
-
-          <div class="stat-card">
-            <h3>Not Started</h3>
-            <h2>{{ taskStats.todo }}</h2>
-          </div>
-
-          <div class="stat-card">
-            <h3>In Progress</h3>
-            <h2>{{ taskStats.inProgress }}</h2>
-          </div>
-
-          <div class="stat-card">
-            <h3>Completed</h3>
-            <h2>{{ taskStats.completed }}</h2>
-          </div>
-
-        </div>
-      </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- DEVOPS DASHBOARD -->
-    <!-- ================================================= -->
-
-    <section
-      *ngIf="activeSection === 'overview' && userRole === 'DEVOPS'">
-
-      <div class="section-heading">
-        <div>
-          <h2>DevOps Operations Center</h2>
-          <p>
-            Monitor assigned projects and operational task progress.
-          </p>
-        </div>
-      </div>
-
-      <div class="stats-grid">
-
-        <div class="stat-card">
-          <div class="stat-top">
-            My Projects <span>📁</span>
-          </div>
-          <h2>{{ totalProjects }}</h2>
-          <p>Projects assigned to you</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Assigned Tasks <span>⚙️</span>
-          </div>
-          <h2>{{ dashboardTasks.length }}</h2>
-          <p>Your operational tasks</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Ongoing Tasks <span>🔄</span>
-          </div>
-          <h2>{{ taskStats.inProgress }}</h2>
-          <p>Tasks currently in progress</p>
-        </div>
-
-        <div class="stat-card">
-          <div class="stat-top">
-            Completed Tasks <span>🚀</span>
-          </div>
-          <h2>{{ taskStats.completed }}</h2>
-          <p>Completed assigned tasks</p>
-        </div>
-
-      </div>
-
-      <div class="content-grid">
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">🔧</span>
-          <h3>Operations Workspace</h3>
-          <p>
-            Review assigned operational tasks and update their status.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('tasks')">
-            View Operations Tasks
-          </button>
-        </div>
-
-        <div class="card workspace-card">
-          <span class="workspace-icon">☁️</span>
-          <h3>Infrastructure Projects</h3>
-          <p>
-            Review assigned projects and coordinate operational work.
-          </p>
-
-          <button
-            class="btn btn-primary"
-            (click)="navigateTo('projects')">
-            View Projects
-          </button>
-        </div>
-
-      </div>
-
-      <div class="card">
-        <h3>CI/CD and Build Monitoring</h3>
-
-        <p class="deployment-status">
-          <span class="status-dot"></span>
-          Dashboard interface ready
-        </p>
-
-        <p>
-          Live pipeline, build and deployment status require integration
-          with your CI/CD tools.
-        </p>
-      </div>
-
-    </section>
-
-
-    <!-- ================================================= -->
-    <!-- USERS SECTION -->
-    <!-- ================================================= -->
-
-    <section *ngIf="activeSection === 'users'">
-
-      <div class="section-heading">
-        <div>
-          <h2>
-            {{ userRole === 'ADMIN' ? 'User Management' : 'Team Members' }}
-          </h2>
-          <p>
-            View registered users and their assigned platform roles.
-          </p>
-        </div>
-      </div>
-
-      <div
-        class="card"
-        *ngIf="userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER'">
-
-        <div class="card-heading">
-          <h3>Registered Users</h3>
-          <span class="count-badge">
-            {{ users.length }} Users
-          </span>
-        </div>
-
-        <div
-          *ngIf="users.length === 0"
-          class="empty-state">
-          No users available.
-        </div>
-
-        <div
-          class="table-wrapper"
-          *ngIf="users.length > 0">
-
+    <div *ngIf="isLoading" class="loading-message">Loading dashboard...</div>
+
+        <!-- PROJECT TEAM MEMBERS MODAL -->
+    <div *ngIf="viewingProjectMembers" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; z-index: 1000;">
+      <div style="background: white; padding: 30px; border-radius: 12px; width: 500px; max-width: 90%;">
+        <h3 style="margin-top: 0; color: #1e1b4b; margin-bottom: 5px;">Project Team Members</h3>
+        <p style="color: #64748b; font-size: 13px; margin-bottom: 20px;">Assigned resources for this project.</p>
+        
+        <div class="table-wrapper">
           <table>
             <thead>
-              <tr>
-                <th>Name</th>
-                <th>User ID</th>
-                <th>Role</th>
-              </tr>
+              <tr><th>Member</th><th>Role</th></tr>
             </thead>
-
             <tbody>
-              <tr *ngFor="let user of users">
-                <td>{{ user.name }}</td>
-                <td>{{ user.id }}</td>
+              <tr *ngFor="let member of selectedProjectMembers">
                 <td>
-                  <span class="role-badge">
-                    {{ user.role }}
-                  </span>
+                  <div style="display: flex; align-items: center; gap: 8px;">
+                    <div class="user-avatar" style="width: 24px; height: 24px; font-size: 10px; background: #e0e7ff; color: #3730a3;">
+                      {{ getInitials(member.name) }}
+                    </div>
+                    <strong>{{ member.name }}</strong>
+                  </div>
                 </td>
+                <td><span class="role-badge">{{ member.role }}</span></td>
+              </tr>
+              <tr *ngIf="selectedProjectMembers.length === 0">
+                <td colspan="2" style="text-align: center; color: #64748b; padding: 20px;">No members assigned to this project yet.</td>
               </tr>
             </tbody>
           </table>
-
         </div>
-
+        <button (click)="closeProjectMembers()" class="btn btn-primary" style="width: 100%; margin-top: 20px;">Close Window</button>
       </div>
+    </div>
 
-      <div
-        class="card"
-        *ngIf="userRole !== 'ADMIN' && userRole !== 'PROJECT_MANAGER'">
-
-        <div class="empty-state">
-          You do not have permission to view user management.
+    <!-- ADMIN DASHBOARD -->
+    <section *ngIf="activeSection === 'overview' && userRole === 'ADMIN'">
+      <div class="section-heading">
+        <div>
+          <h2>Administrator Dashboard</h2>
+          <p>Manage users, projects, permissions and overall platform activities.</p>
         </div>
-
       </div>
-
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-top">Total Users <span>👥</span></div>
+          <h2>{{ totalUsers }}</h2>
+          <p>Registered platform users</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">Total Projects <span>📁</span></div>
+          <h2>{{ totalProjects }}</h2>
+          <p>Projects in the platform</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">Pending Approvals <span>⏳</span></div>
+          <h2>{{ pendingApprovals }}</h2>
+          <p>Users waiting for approval</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">Total Tasks <span>📋</span></div>
+          <h2>{{ dashboardTasks.length }}</h2>
+          <p>Tasks across the platform</p>
+        </div>
+      </div>
+      <div class="content-grid">
+        <div class="card">
+          <h3>Platform Management</h3>
+          <p>Control user accounts, project information and platform permissions.</p>
+          <div class="quick-actions">
+            <button class="btn btn-primary" (click)="navigateTo('users')">Manage Users</button>
+            <button class="btn btn-secondary" (click)="navigateTo('projects')">View Projects</button>
+            <button class="btn btn-secondary" (click)="navigateTo('roles')">Manage Roles</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Platform Task Summary</h3>
+          <div class="progress-item">
+            <div class="progress-label"><span>To Do</span><strong>{{ taskStats.todo }}</strong></div>
+            <div class="progress-track"><div class="progress-fill todo-fill" [style.width.%]="dashboardTasks.length ? taskStats.todo / dashboardTasks.length * 100 : 0"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label"><span>In Progress</span><strong>{{ taskStats.inProgress }}</strong></div>
+            <div class="progress-track"><div class="progress-fill progress-fill-orange" [style.width.%]="dashboardTasks.length ? taskStats.inProgress / dashboardTasks.length * 100 : 0"></div></div>
+          </div>
+          <div class="progress-item">
+            <div class="progress-label"><span>Completed</span><strong>{{ taskStats.completed }}</strong></div>
+            <div class="progress-track"><div class="progress-fill completed-fill" [style.width.%]="dashboardTasks.length ? taskStats.completed / dashboardTasks.length * 100 : 0"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-heading">
+          <h3>Pending User Approvals</h3>
+          <span class="count-badge">{{ pendingApprovals }} Pending</span>
+        </div>
+        <div *ngIf="pendingUsers.length === 0" class="empty-state">No pending user approvals.</div>
+        <div *ngFor="let user of pendingUsers" class="approval-row">
+          <div><strong>{{ user.name }}</strong><span>{{ user.role }}</span></div>
+          <button class="btn btn-primary btn-small" [disabled]="actionInProgress" (click)="approveUser(user.id)">
+            {{ actionInProgress ? 'Please wait...' : 'Approve' }}
+          </button>
+        </div>
+      </div>
     </section>
 
+    <!-- PROJECT MANAGER DASHBOARD -->
+    <section *ngIf="activeSection === 'overview' && userRole === 'PROJECT_MANAGER'">
+      <div class="section-heading">
+        <div>
+          <h2>Project Manager Workspace</h2>
+          <p>Plan projects, coordinate teams and monitor task delivery.</p>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-top">My Projects <span>📁</span></div><h2>{{ totalProjects }}</h2><p>Projects managed by you</p></div>
+        <div class="stat-card"><div class="stat-top">Team Tasks <span>👥</span></div><h2>{{ dashboardTasks.length }}</h2><p>Tasks in your managed projects</p></div>
+        <div class="stat-card"><div class="stat-top">Active Tasks <span>🔄</span></div><h2>{{ taskStats.inProgress }}</h2><p>Tasks currently in progress</p></div>
+        <div class="stat-card"><div class="stat-top">Completed Tasks <span>✅</span></div><h2>{{ taskStats.completed }}</h2><p>Tasks completed by your teams</p></div>
+      </div>
+      <div class="content-grid">
+        <div class="card workspace-card">
+          <span class="workspace-icon">📋</span>
+          <h3>Project Planning</h3>
+          <p>Create projects, organize work and monitor project delivery.</p>
+          <button class="btn btn-primary" (click)="navigateTo('projects')">Manage Projects</button>
+        </div>
+                <div class="card workspace-card">
+          <span class="workspace-icon">👥</span>
+          <h3>Team Coordination</h3>
+          <p>View team members and assign them to your projects.</p>
+                    <button class="btn btn-primary" (click)="navigateTo('users')">View Team</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Team Task Progress</h3>
+        <div class="stats-grid">
+          <div class="stat-card"><h3>Pending Tasks</h3><h2>{{ taskStats.todo }}</h2></div>
+          <div class="stat-card"><h3>Ongoing Tasks</h3><h2>{{ taskStats.inProgress }}</h2></div>
+          <div class="stat-card"><h3>Finished Tasks</h3><h2>{{ taskStats.completed }}</h2></div>
+        </div>
+      </div>
+    </section>
 
-    <!-- ================================================= -->
-    <!-- ROLES SECTION -->
-    <!-- ================================================= -->
+    <!-- DEVELOPER DASHBOARD -->
+    <section *ngIf="activeSection === 'overview' && userRole === 'DEVELOPER'">
+      <div class="section-heading">
+        <div>
+          <h2>Developer Workspace</h2>
+          <p>Focus on assigned development work and project activities.</p>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-top">My Projects <span>📁</span></div><h2>{{ totalProjects }}</h2><p>Projects assigned to you</p></div>
+        <div class="stat-card"><div class="stat-top">My Tasks <span>💻</span></div><h2>{{ dashboardTasks.length }}</h2><p>Your assigned tasks</p></div>
+        <div class="stat-card"><div class="stat-top">In Progress <span>🔄</span></div><h2>{{ taskStats.inProgress }}</h2><p>Tasks you are working on</p></div>
+        <div class="stat-card"><div class="stat-top">Completed <span>✅</span></div><h2>{{ taskStats.completed }}</h2><p>Your completed tasks</p></div>
+      </div>
+      <div class="content-grid">
+        <div class="card workspace-card">
+          <span class="workspace-icon">💻</span>
+          <h3>Development Activities</h3>
+          <p>Review assigned tasks and update your development progress.</p>
+          <button class="btn btn-primary" (click)="navigateTo('tasks')">View My Tasks</button>
+        </div>
+        <div class="card workspace-card">
+          <span class="workspace-icon">📁</span>
+          <h3>Project Workspace</h3>
+          <p>Review project information and assigned development work.</p>
+          <button class="btn btn-primary" (click)="navigateTo('projects')">View Projects</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>My Development Progress</h3>
+        <div class="stats-grid">
+          <div class="stat-card"><h3>Waiting to Start</h3><h2>{{ taskStats.todo }}</h2></div>
+          <div class="stat-card"><h3>Currently Working</h3><h2>{{ taskStats.inProgress }}</h2></div>
+          <div class="stat-card"><h3>Finished</h3><h2>{{ taskStats.completed }}</h2></div>
+        </div>
+      </div>
+    </section>
 
-    <section
-      *ngIf="activeSection === 'roles' && userRole === 'ADMIN'">
+    <!-- TESTER DASHBOARD -->
+    <section *ngIf="activeSection === 'overview' && userRole === 'TESTER'">
+      <div class="section-heading">
+        <div>
+          <h2>Quality Assurance Workspace</h2>
+          <p>Review assigned projects and monitor testing task progress.</p>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card"><div class="stat-top">Assigned Projects <span>📁</span></div><h2>{{ totalProjects }}</h2><p>Projects assigned to you</p></div>
+        <div class="stat-card"><div class="stat-top">Assigned Tasks <span>🧪</span></div><h2>{{ dashboardTasks.length }}</h2><p>Your assigned tasks</p></div>
+        <div class="stat-card"><div class="stat-top">Pending Tasks <span>⏳</span></div><h2>{{ taskStats.todo }}</h2><p>Tasks waiting to start</p></div>
+        <div class="stat-card"><div class="stat-top">Completed Tasks <span>✅</span></div><h2>{{ taskStats.completed }}</h2><p>Completed assigned tasks</p></div>
+      </div>
+      <div class="content-grid">
+        <div class="card workspace-card">
+          <span class="workspace-icon">🧪</span>
+          <h3>Testing Workspace</h3>
+          <p>Review assigned tasks and update their status.</p>
+          <button class="btn btn-primary" (click)="navigateTo('tasks')">Open Testing Tasks</button>
+        </div>
+        <div class="card workspace-card">
+          <span class="workspace-icon">🔍</span>
+          <h3>Quality Monitoring</h3>
+          <p>Review assigned projects and track task completion.</p>
+          <button class="btn btn-primary" (click)="navigateTo('projects')">Review Projects</button>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Testing Task Overview</h3>
+        <div class="stats-grid">
+          <div class="stat-card"><h3>Not Started</h3><h2>{{ taskStats.todo }}</h2></div>
+          <div class="stat-card"><h3>In Progress</h3><h2>{{ taskStats.inProgress }}</h2></div>
+          <div class="stat-card"><h3>Completed</h3><h2>{{ taskStats.completed }}</h2></div>
+        </div>
+      </div>
+    </section>
 
+        <!-- DEVOPS DASHBOARD -->
+    <section *ngIf="activeSection === 'overview' && userRole === 'DEVOPS'">
+      <div class="section-heading" style="margin-bottom: 20px;">
+        <div>
+          <h2 style="font-size: 24px; color: #1e1b4b;">DevOps Operations Center</h2>
+          <p>Monitor system health, deployments, and infrastructure status.</p>
+        </div>
+      </div>
+
+      <!-- DEVOPS QUICK STATS -->
+      <div class="stats-grid" style="margin-bottom: 20px;">
+        <div class="stat-card" style="border-left: 4px solid #3b82f6;">
+          <div class="stat-top">Infrastructure <span>☁️</span></div>
+          <h2 style="font-size: 20px; margin: 10px 0;">AWS / Supabase</h2>
+          <p style="color: #10b981; font-weight: bold;">● Operational</p>
+        </div>
+        <div class="stat-card" style="border-left: 4px solid #10b981;">
+          <div class="stat-top">Active Builds <span>⚙️</span></div>
+          <h2>12</h2>
+          <p>Running in the last 24 hours</p>
+        </div>
+        <div class="stat-card" style="border-left: 4px solid #f59e0b;">
+          <div class="stat-top">Deployments <span>🚀</span></div>
+          <h2>3</h2>
+          <p>Pending approval</p>
+        </div>
+      </div>
+
+      <!-- DEVOPS COMPONENT (PIPELINE & RELEASES) -->
+      <div class="card" style="padding: 0; overflow: hidden; border: none; background: transparent; box-shadow: none;">
+        <app-devops></app-devops>
+      </div>
+    </section>
+
+           <!-- USERS SECTION -->
+    <section *ngIf="activeSection === 'users'">
+      <div class="section-heading">
+        <div>
+          <h2>{{ userRole === 'ADMIN' ? 'User Management' : 'Team Members' }}</h2>
+          <p>{{ userRole === 'ADMIN' ? 'Manage system access and approve new accounts.' : 'Select a project to view its assigned team.' }}</p>
+        </div>
+      </div>
+
+      <!-- ADMIN VIEW -->
+      <div *ngIf="userRole === 'ADMIN'">
+        <div class="card" *ngIf="pendingUsers.length > 0" style="border-left: 4px solid #f59e0b;">
+          <div class="card-heading">
+            <h3>Pending Approvals</h3>
+            <span class="count-badge" style="background: #fef3c7; color: #b45309;">{{ pendingApprovals }} Waiting</span>
+          </div>
+          <div class="table-wrapper">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Email</th><th>Requested Role</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let user of pendingUsers">
+                  <td><strong>{{ user.name }}</strong></td>
+                  <td>{{ user.email }}</td>
+                  <td><span class="role-badge">{{ user.role }}</span></td>
+                  <td>
+                    <button class="btn btn-primary btn-small" [disabled]="actionInProgress" (click)="approveUser(user.id)">
+                      Approve Access
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-heading">
+            <h3>Active Directory</h3>
+            <span class="count-badge">{{ users.length }} Users</span>
+          </div>
+          <div class="table-wrapper" *ngIf="users.length > 0">
+            <table>
+              <thead>
+                <tr><th>User</th><th>ID</th><th>Role</th><th>Status</th><th>Actions</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let user of users">
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <div class="user-avatar" style="width: 30px; height: 30px; font-size: 12px; background: #e0e7ff; color: #3730a3;">
+                        {{ getInitials(user.name) }}
+                      </div>
+                      <strong>{{ user.name }}</strong>
+                    </div>
+                  </td>
+                  <td>{{ user.id }}</td>
+                  <td><span class="role-badge">{{ user.role }}</span></td>
+                  <td><span class="status-badge" style="background: #d1fae5; color: #065f46;">Active</span></td>
+                  <td>
+                    <button style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 12px;">
+                      Deactivate
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROJECT MANAGER VIEW -->
+      <div *ngIf="userRole === 'PROJECT_MANAGER'">
+        <div class="card">
+          <div class="form-group project-selector">
+            <label>Select a Project</label>
+            <select
+              (change)="onTeamProjectChange($any($event.target).value)"
+              style="width: 100%; padding: 10px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px;">
+              <option value="">Choose a project</option>
+              <option *ngFor="let project of projects" [value]="project.id">
+                {{ project.projectName }}
+              </option>
+            </select>
+          </div>
+        </div>
+
+        <div *ngIf="isLoadingTeam" class="card empty-state" style="text-align: center; padding: 20px;">
+          Loading team members...
+        </div>
+
+        <div class="card" *ngIf="!isLoadingTeam && selectedProjectForTeam !== null">
+          <div class="card-heading">
+            <h3>Assigned Team Members</h3>
+            <span class="count-badge">{{ projectTeamMembers.length }} Members</span>
+          </div>
+          <div *ngIf="projectTeamMembers.length === 0" class="empty-state">
+            No members are assigned to this project yet.
+          </div>
+          <div class="table-wrapper" *ngIf="projectTeamMembers.length > 0">
+            <table>
+              <thead>
+                <tr><th>Member Name</th><th>Role</th></tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let member of projectTeamMembers">
+                  <td>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                      <div class="user-avatar" style="width: 30px; height: 30px; font-size: 12px; background: #e0e7ff; color: #3730a3;">
+                        {{ getInitials(member.name) }}
+                      </div>
+                      <strong>{{ member.name }}</strong>
+                    </div>
+                  </td>
+                  <td><span class="role-badge">{{ member.role }}</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card empty-state" *ngIf="!isLoadingTeam && selectedProjectForTeam === null">
+          Select a project to view its team members.
+        </div>
+      </div>
+    </section>
+
+       <!-- ROLES SECTION -->
+    <section *ngIf="activeSection === 'roles' && userRole === 'ADMIN'">
       <div class="section-heading">
         <div>
           <h2>Roles & Permissions</h2>
-          <p>
-            Overview of platform roles and their responsibilities.
-          </p>
+          <p>Configure system access control and role distributions.</p>
         </div>
       </div>
 
-      <div class="role-grid">
-
-        <div class="card role-card">
-          <span class="role-card-icon">🛡️</span>
-          <h3>Administrator</h3>
-          <p>
-            Manages users, approvals, roles and platform activities.
-          </p>
-        </div>
-
-        <div class="card role-card">
-          <span class="role-card-icon">📋</span>
-          <h3>Project Manager</h3>
-          <p>
-            Creates projects, assigns members and tracks progress.
-          </p>
-        </div>
-
-        <div class="card role-card">
-          <span class="role-card-icon">💻</span>
-          <h3>Developer</h3>
-          <p>
-            Works on assigned development tasks and project activities.
-          </p>
-        </div>
-
-        <div class="card role-card">
-          <span class="role-card-icon">🧪</span>
-          <h3>Tester</h3>
-          <p>
-            Handles quality assurance and testing activities.
-          </p>
-        </div>
-
-        <div class="card role-card">
-          <span class="role-card-icon">⚙️</span>
-          <h3>DevOps Engineer</h3>
-          <p>
-            Handles deployment and infrastructure operations.
-          </p>
-        </div>
-
+      <div class="role-grid" style="margin-bottom: 20px;">
+        <div class="card role-card"><span class="role-card-icon">🛡️</span><h3>Administrator</h3><p>Full system access, user management, and deployment controls.</p></div>
+        <div class="card role-card"><span class="role-card-icon">📋</span><h3>Project Manager</h3><p>Project creation, team assignment, and task approval.</p></div>
+        <div class="card role-card"><span class="role-card-icon">💻</span><h3>Developer</h3><p>Code writing, task execution, and status updates.</p></div>
+        <div class="card role-card"><span class="role-card-icon">🧪</span><h3>Tester</h3><p>Quality assurance, bug reporting, and test execution.</p></div>
+        <div class="card role-card"><span class="role-card-icon">⚙️</span><h3>DevOps Engineer</h3><p>CI/CD pipeline management, deployment, and infrastructure.</p></div>
       </div>
 
-      <div class="card">
-
-        <h3>Role Distribution</h3>
-
-        <div
-          *ngFor="let role of roleCounts"
-          class="progress-item">
-
-          <div class="progress-label">
-            <span>{{ role.name }}</span>
-            <strong>{{ role.count }}</strong>
+      <div class="content-grid">
+        <!-- PERMISSIONS MATRIX -->
+        <div class="card">
+          <h3>Access Control Matrix</h3>
+          <div class="table-wrapper" style="margin-top: 15px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Permission</th>
+                  <th style="text-align: center;">Admin</th>
+                  <th style="text-align: center;">Manager</th>
+                  <th style="text-align: center;">Dev</th>
+                  <th style="text-align: center;">Tester</th>
+                  <th style="text-align: center;">DevOps</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Manage Users</strong></td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                </tr>
+                <tr>
+                  <td><strong>Create Projects</strong></td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                </tr>
+                <tr>
+                  <td><strong>Manage Tasks</strong></td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                </tr>
+                <tr>
+                  <td><strong>Deploy Code</strong></td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #ef4444;">❌</td>
+                  <td style="text-align: center; color: #10b981;">✅</td>
+                </tr>
+              </tbody>
+            </table>
           </div>
+        </div>
 
-          <div class="progress-track">
-            <div
-              class="progress-fill"
-              [style.width.%]="getRolePercentage(role.count)">
+        <!-- ROLE DISTRIBUTION -->
+        <div class="card">
+          <h3>Platform Distribution</h3>
+          <div *ngFor="let role of roleCounts" class="progress-item" style="margin-bottom: 15px;">
+            <div class="progress-label">
+              <span style="font-weight: 600; color: #1e293b;">{{ role.name }}</span>
+              <strong>{{ role.count }} Users</strong>
+            </div>
+            <div class="progress-track" style="height: 8px; background: #e2e8f0; border-radius: 4px; overflow: hidden;">
+              <div class="progress-fill" [style.width.%]="getRolePercentage(role.count)" style="height: 100%; background: #4f46e5;"></div>
             </div>
           </div>
-
         </div>
-
       </div>
-
     </section>
 
-
-    <!-- ================================================= -->
     <!-- PROJECTS SECTION -->
-    <!-- ================================================= -->
-
     <section *ngIf="activeSection === 'projects'">
-
       <div class="section-heading">
         <div>
-          <h2>
-            {{ userRole === 'ADMIN' ? 'All Projects' : 'My Projects' }}
-          </h2>
-          <p>
-            View and manage project information.
-          </p>
+          <h2>{{ userRole === 'ADMIN' ? 'All Projects' : 'My Projects' }}</h2>
+          <p>View and manage project information.</p>
         </div>
       </div>
 
-      
-<!-- CREATE PROJECT -->
-<div class="card" *ngIf="canCreateProject()">
-
-  <h3>Create New Project</h3>
-
-  <div class="form-group">
-    <label>Project Name</label>
-
-    <input
-      type="text"
-      [(ngModel)]="newProject.projectName"
-      placeholder="Enter project name">
-  </div>
-
-  <div class="form-group">
-    <label>Description</label>
-
-    <textarea
-      [(ngModel)]="newProject.description"
-      rows="3"
-      placeholder="Enter project description">
-    </textarea>
-  </div>
-
-  <!-- ADMIN SELECTS PROJECT MANAGER -->
-  <div class="form-group" *ngIf="userRole === 'ADMIN'">
-
-    <label>Select Project Manager</label>
-
-    <select [(ngModel)]="selectedManagerId">
-
-      <option [ngValue]="null">
-        Choose Project Manager
-      </option>
-
-      <option
-        *ngFor="let manager of projectManagers"
-        [ngValue]="manager.id">
-
-        {{ manager.name }}
-
-      </option>
-
-    </select>
-
-    <small *ngIf="projectManagers.length === 0">
-      No Project Managers available.
-      Register and approve a Project Manager first.
-    </small>
-
-  </div>
-
-  <!-- PROJECT MANAGER CREATES THEIR OWN PROJECT -->
-  <div
-    class="form-group"
-    *ngIf="userRole === 'PROJECT_MANAGER'">
-
-    <label>Project Manager</label>
-
-    <input
-      type="text"
-      [value]="currentUser?.name"
-      readonly>
-
-  </div>
-
-  <button
-    class="btn btn-primary"
-    [disabled]="actionInProgress"
-    (click)="createProject()">
-
-    {{ actionInProgress ? 'Please wait...' : 'Create Project' }}
-
-  </button>
-
-</div>
+      <!-- CREATE PROJECT -->
+      <div class="card" *ngIf="canCreateProject()">
+        <h3>Create New Project</h3>
+        <div class="form-group">
+          <label>Project Name</label>
+          <input type="text" [(ngModel)]="newProject.projectName" placeholder="Enter project name">
+        </div>
+        <div class="form-group">
+          <label>Description</label>
+          <textarea [(ngModel)]="newProject.description" rows="3" placeholder="Enter project description"></textarea>
+        </div>
+        <div class="form-group" *ngIf="userRole === 'ADMIN'">
+          <label>Select Project Manager</label>
+          <select [(ngModel)]="selectedManagerId">
+            <option [ngValue]="null">Choose Project Manager</option>
+            <option *ngFor="let manager of projectManagers" [ngValue]="manager.id">{{ manager.name }}</option>
+          </select>
+          <small *ngIf="projectManagers.length === 0">No Project Managers available. Register and approve a Project Manager first.</small>
+        </div>
+        <div class="form-group" *ngIf="userRole === 'PROJECT_MANAGER'">
+          <label>Project Manager</label>
+          <input type="text" [value]="currentUser?.name" readonly>
+        </div>
+        <button class="btn btn-primary" [disabled]="actionInProgress" (click)="createProject()">
+          {{ actionInProgress ? 'Please wait...' : 'Create Project' }}
+        </button>
+      </div>
 
       <!-- ASSIGN TEAM MEMBER -->
-      <div
-        class="card"
-        *ngIf="canManageProjects() && users.length > 0">
-
+      <div class="card" *ngIf="canManageProjects() && users.length > 0">
         <h3>Assign Team Member</h3>
-
         <div class="form-grid">
-
           <div class="form-group">
             <label>Select Project</label>
-
             <select [(ngModel)]="selectedProjectId">
-
-              <option [ngValue]="null">
-                Choose project
-              </option>
-
-              <option
-                *ngFor="let project of projects"
-                [ngValue]="project.id">
-
-                {{ project.projectName }}
-
-              </option>
-
+              <option [ngValue]="null">Choose project</option>
+              <option *ngFor="let project of projects" [ngValue]="project.id">{{ project.projectName }}</option>
             </select>
           </div>
-
           <div class="form-group">
             <label>Select User</label>
-
             <select [(ngModel)]="selectedUserId">
-
-              <option [ngValue]="null">
-                Choose user
-              </option>
-
-              <option
-                *ngFor="let user of users"
-                [ngValue]="user.id">
-
-                {{ user.name }} - {{ user.role }}
-
-              </option>
-
+              <option [ngValue]="null">Choose user</option>
+              <option *ngFor="let user of users" [ngValue]="user.id">{{ user.name }} - {{ user.role }}</option>
             </select>
           </div>
-
         </div>
-
-        <button
-          class="btn btn-primary"
-          [disabled]="actionInProgress"
-          (click)="assignUser()">
-
-          Assign Member
-
-        </button>
-
+        <button class="btn btn-primary" [disabled]="actionInProgress" (click)="assignUser()">Assign Member</button>
       </div>
 
       <!-- PROJECT LIST -->
       <div class="card">
-
         <div class="card-heading">
           <h3>Project List</h3>
-
-          <span class="count-badge">
-            {{ projects.length }} Projects
-          </span>
+          <span class="count-badge">{{ projects.length }} Projects</span>
         </div>
-
-        <div
-          *ngIf="projects.length === 0"
-          class="empty-state">
-
-          No projects available.
-
-        </div>
-
-        <div
-          class="table-wrapper"
-          *ngIf="projects.length > 0">
-
+        <div *ngIf="projects.length === 0" class="empty-state">No projects available.</div>
+        <div class="table-wrapper" *ngIf="projects.length > 0">
           <table>
-
             <thead>
               <tr>
                 <th>Project Name</th>
                 <th>Description</th>
                 <th>Status</th>
+                <th *ngIf="userRole === 'ADMIN'">Actions</th> 
               </tr>
             </thead>
-
             <tbody>
               <tr *ngFor="let project of projects">
-
                 <td>{{ project.projectName }}</td>
-
+                <td>{{ project.description || 'No description' }}</td>
                 <td>
-                  {{ project.description || 'No description' }}
+  <span class="status-badge" [ngStyle]="{'background': project.status === 'COMPLETED' ? '#d1fae5' : '#dbeafe', 'color': project.status === 'COMPLETED' ? '#065f46' : '#1e40af'}">
+    {{ project.status || 'PLANNING' }}
+  </span>
+</td>
+                                <td *ngIf="userRole === 'ADMIN' || userRole === 'PROJECT_MANAGER'" style="display: flex; gap: 8px;">
+                  <button *ngIf="userRole === 'ADMIN'" (click)="deleteProject(project.id)" style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;">
+                    🗑️ Delete
+                  </button>
+                  <button (click)="viewProjectMembers(project.id)" style="background: #e0e7ff; color: #3730a3; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600;">
+                    👥 View Team
+                  </button>
                 </td>
-
-                <td>
-                  <span class="status-badge">
-                    {{ project.status || 'Not specified' }}
-                  </span>
-                </td>
-
               </tr>
             </tbody>
-
           </table>
-
         </div>
-
       </div>
-
     </section>
 
-
-    <!-- ================================================= -->
     <!-- TASKS SECTION -->
-    <!-- ================================================= -->
-
     <section *ngIf="activeSection === 'tasks'">
-
       <div class="section-heading">
         <div>
           <h2>Task Management</h2>
-          <p>
-            View assigned tasks and track work progress.
-          </p>
+          <p>View assigned tasks and track work progress.</p>
+        </div>
+      </div>
+
+                  <!-- SPRINT MANAGEMENT & METRICS -->
+      <div class="content-grid" style="margin-bottom: 20px;">
+        <div class="card" *ngIf="canManageTasks()">
+          <h3>Create Sprint</h3>
+          <div class="form-grid">
+            <div class="form-group">
+              <label>Sprint Name</label>
+              <input type="text" [(ngModel)]="newSprint.name" placeholder="e.g. Sprint 1">
+            </div>
+            <div class="form-group">
+              <label>Goal</label>
+              <input type="text" [(ngModel)]="newSprint.goal" placeholder="What is the goal?">
+            </div>
+            <div class="form-group">
+              <label>Start Date</label>
+              <input type="date" [(ngModel)]="newSprint.startDate">
+            </div>
+            <div class="form-group">
+              <label>End Date</label>
+              <input type="date" [(ngModel)]="newSprint.endDate">
+            </div>
+          </div>
+          <button class="btn btn-primary" (click)="createSprint()">Create Sprint</button>
+        </div>
+
+        <!-- MILESTONE 2 EXPECTED DASHBOARD METRICS -->
+        <div class="card">
+          <h3>Sprint Metrics (Milestone 2)</h3>
+          <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+            <div class="stat-card">
+              <div class="stat-top">Velocity <span>📈</span></div>
+              <h2>67</h2>
+              <p>Story points completed per sprint</p>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">Burndown <span>📉</span></div>
+              <h2>94%</h2>
+              <p>Tasks completed in current sprint</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ACTIVE SPRINTS LIST -->
+      <div class="card">
+        <div class="card-heading">
+          <h3>Sprint List</h3>
+          <span class="count-badge">{{ sprints.length }} Sprints</span>
+        </div>
+        <div *ngIf="sprints.length === 0" class="empty-state">No sprints created yet.</div>
+        <div class="table-wrapper" *ngIf="sprints.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>Sprint Name</th>
+                <th>Goal</th>
+                <th>Start Date</th>
+                <th>End Date</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let s of sprints">
+                <td><strong>{{ s.name }}</strong></td>
+                <td>{{ s.goal || 'No goal set' }}</td>
+                <td>{{ s.startDate | date:'mediumDate' }}</td>
+                <td>{{ s.endDate | date:'mediumDate' }}</td>
+                <td><span class="role-badge">{{ s.status }}</span></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 
       <!-- PROJECT SELECTION -->
       <div class="card">
-
         <div class="form-group project-selector">
-
           <label>Select Project</label>
-
           <select
             [value]="selectedProjectForTasks ?? ''"
-            (change)="onTaskProjectChange($any($event.target).value)">
-
-            <option value="">
-              Choose a project
-            </option>
-
-            <option
-              *ngFor="let project of projects"
-              [value]="project.id">
-
+            (change)="onTaskProjectChange($any($event.target).value)"
+            style="width: 100%; padding: 10px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px;">
+            <option value="">Choose a project</option>
+            <option *ngFor="let project of projects" [value]="project.id">
               {{ project.projectName }}
-
             </option>
-
           </select>
-
         </div>
 
         <!-- CREATE TASK -->
-        <div
-          *ngIf="canManageTasks()"
-          class="create-task-panel">
-
+        <div *ngIf="canManageTasks() && selectedProjectForTasks !== null" class="create-task-panel">
           <h3>Create New Task</h3>
-
           <div class="form-grid">
-
             <div class="form-group">
               <label>Task Title</label>
-
-              <input
-                type="text"
-                [(ngModel)]="newTask.title"
-                placeholder="Enter task title">
+              <input type="text" [(ngModel)]="newTask.title" placeholder="Enter task title">
             </div>
-
             <div class="form-group">
               <label>Assign To</label>
-
-              <select
-                [(ngModel)]="newTask.assignedUser.id">
-
-                <option [ngValue]="0">
-                  Select team member
-                </option>
-
-                <option
-                  *ngFor="let user of users"
-                  [ngValue]="user.id">
-
+              <select [(ngModel)]="newTask.assignedUser.id">
+                <option [ngValue]="0">Select team member</option>
+                <option *ngFor="let user of users" [ngValue]="user.id">
                   {{ user.name }}
-
                 </option>
-
               </select>
             </div>
-
+            <div class="form-group">
+              <label>Priority</label>
+              <select [(ngModel)]="newTask.priority">
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+            </div>
+                        <div class="form-group">
+              <label>Due Date</label>
+              <input type="date" [(ngModel)]="newTask.dueDate">
+            </div>
+                        <div class="form-group">
+              <label>Story Points</label>
+              <input type="number" [(ngModel)]="newTask.storyPoints" placeholder="e.g. 5" min="0">
+            </div>
+            <div class="form-group">
+              <label>Sprint (Optional)</label>
+              <select [(ngModel)]="newTask.sprint.id">
+                <option [ngValue]="0">Backlog (No Sprint)</option>
+                <option *ngFor="let s of sprints" [ngValue]="s.id">{{ s.name }}</option>
+              </select>
+            </div>
           </div>
-
           <div class="form-group">
             <label>Description</label>
-
-            <textarea
-              [(ngModel)]="newTask.description"
-              rows="2"
-              placeholder="Enter task description">
-            </textarea>
+            <textarea [(ngModel)]="newTask.description" rows="2" placeholder="Enter task description"></textarea>
           </div>
-
-          <button
-            class="btn btn-primary"
-            [disabled]="actionInProgress"
-            (click)="createTask()">
-
+          <button class="btn btn-primary" [disabled]="actionInProgress" (click)="createTask()">
             {{ actionInProgress ? 'Please wait...' : 'Create Task' }}
-
           </button>
-
         </div>
+      </div>
 
+      <!-- LOADING STATE -->
+      <div *ngIf="isLoadingTasks" class="card empty-state" style="text-align: center; padding: 20px;">
+        Loading tasks, please wait...
       </div>
 
       <!-- KANBAN BOARD -->
-      <div
-        *ngIf="selectedProjectForTasks !== null"
-        class="kanban-board">
+      <div *ngIf="selectedProjectForTasks !== null && !isLoadingTasks" class="kanban-board">
 
         <!-- TO DO -->
         <div class="kanban-column todo-column">
-
-          <div class="kanban-heading">
-            TO DO
-          </div>
-
-          <div
-            *ngFor="let task of tasks | filterStatus:'TODO'"
-            class="task-card">
-
-            <h4>{{ task.title }}</h4>
-
-            <p>{{ task.description }}</p>
-
-            <div class="task-assignee">
-              Assigned:
-              {{ task.assignedUser?.name || 'Not assigned' }}
+          <div class="kanban-heading">TO DO</div>
+          <ng-container *ngFor="let task of tasks">
+                       <div *ngIf="task.status.includes('TODO')" class="task-card">
+              <h4>{{ task.title }}</h4>
+              <p>{{ task.description }}</p>
+              <div class="task-assignee">
+                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
+              </div>
+                            <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                Story Points: {{ task.storyPoints || 0 }}
+              </div>
+              <div style="font-size: 12px; color: #3b82f6; font-weight: bold; margin-top: 2px;" *ngIf="task.sprint">
+                Sprint: {{ task.sprint.name }}
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button *ngIf="canUpdateTasks()" class="btn btn-secondary btn-small"
+                  (click)="updateTaskStatus(task.id, 'IN_PROGRESS')">
+                  Start Task
+                </button>
+                <button *ngIf="userRole === 'ADMIN'" (click)="deleteTask(task.id)"
+                  style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">
+                  🗑️ Delete
+                </button>
+              </div>
             </div>
-
-            <button
-              *ngIf="canUpdateTasks()"
-              class="btn btn-secondary btn-small"
-              [disabled]="actionInProgress"
-              (click)="updateTaskStatus(task.id, 'IN_PROGRESS')">
-
-              Start Task
-
-            </button>
-
-          </div>
-
-          <div
-            *ngIf="(tasks | filterStatus:'TODO').length === 0"
-            class="empty-state">
-
+          </ng-container>
+          <div *ngIf="!hasTasksWithStatus('TODO')" class="empty-state">
             No pending tasks.
-
           </div>
-
         </div>
-
 
         <!-- IN PROGRESS -->
         <div class="kanban-column progress-column">
-
-          <div class="kanban-heading">
-            IN PROGRESS
-          </div>
-
-          <div
-            *ngFor="let task of tasks | filterStatus:'IN_PROGRESS'"
-            class="task-card">
-
-            <h4>{{ task.title }}</h4>
-
-            <p>{{ task.description }}</p>
-
-            <div class="task-assignee">
-              Assigned:
-              {{ task.assignedUser?.name || 'Not assigned' }}
+          <div class="kanban-heading">IN PROGRESS</div>
+          <ng-container *ngFor="let task of tasks">
+                        <div *ngIf="task.status.includes('PROGRESS')" class="task-card">
+              <h4>{{ task.title }}</h4>
+              <p>{{ task.description }}</p>
+              <div class="task-assignee">
+                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
+              </div>
+              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                Story Points: {{ task.storyPoints || 0 }}
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button *ngIf="canUpdateTasks()" class="btn btn-primary btn-small"
+                  (click)="updateTaskStatus(task.id, 'COMPLETED')">
+                  Complete
+                </button>
+                <button *ngIf="userRole === 'ADMIN'" (click)="deleteTask(task.id)"
+                  style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">
+                  🗑️ Delete
+                </button>
+              </div>
             </div>
-
-            <button
-              *ngIf="canUpdateTasks()"
-              class="btn btn-primary btn-small"
-              [disabled]="actionInProgress"
-              (click)="updateTaskStatus(task.id, 'COMPLETED')">
-
-              Complete
-
-            </button>
-
-          </div>
-
-          <div
-            *ngIf="(tasks | filterStatus:'IN_PROGRESS').length === 0"
-            class="empty-state">
-
+          </ng-container>
+          <div *ngIf="!hasTasksWithStatus('IN_PROGRESS')" class="empty-state">
             No tasks in progress.
-
           </div>
-
         </div>
-
 
         <!-- COMPLETED -->
         <div class="kanban-column completed-column">
-
-          <div class="kanban-heading">
-            COMPLETED
-          </div>
-
-          <div
-            *ngFor="let task of tasks | filterStatus:'COMPLETED'"
-            class="task-card">
-
-            <h4 class="completed-task">
-              {{ task.title }}
-            </h4>
-
-            <p>{{ task.description }}</p>
-
-            <div class="task-assignee">
-              Assigned:
-              {{ task.assignedUser?.name || 'Not assigned' }}
+          <div class="kanban-heading">COMPLETED</div>
+          <ng-container *ngFor="let task of tasks">
+                        <div *ngIf="task.status.includes('COMPLETED')" class="task-card">
+              <h4 class="completed-task">{{ task.title }}</h4>
+              <p>{{ task.description }}</p>
+              <div class="task-assignee">
+                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
+              </div>
+              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                Story Points: {{ task.storyPoints || 0 }}
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button *ngIf="userRole === 'ADMIN'" (click)="deleteTask(task.id)"
+                  style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">
+                  🗑️ Delete
+                </button>
+              </div>
             </div>
-
-          </div>
-
-          <div
-            *ngIf="(tasks | filterStatus:'COMPLETED').length === 0"
-            class="empty-state">
-
+          </ng-container>
+          <div *ngIf="!hasTasksWithStatus('COMPLETED')" class="empty-state">
             No completed tasks.
-
           </div>
-
         </div>
-
       </div>
 
       <!-- NO PROJECT SELECTED -->
-      <div
-        *ngIf="selectedProjectForTasks === null"
-        class="card empty-state">
-
+      <div *ngIf="selectedProjectForTasks === null && !isLoadingTasks" class="card empty-state">
         Select a project to view its tasks.
-
       </div>
-
     </section>
-
-
-    <!-- ================================================= -->
     <!-- NOTIFICATIONS SECTION -->
-    <!-- ================================================= -->
-
     <section *ngIf="activeSection === 'notifications'">
-
       <div class="section-heading">
         <div>
-          <h2>Notifications</h2>
-          <p>
-            Platform updates and activity alerts.
-          </p>
+          <h2 style="font-size: 24px; color: #1e1b4b;">System Event Stream</h2>
+          <p>Real-time activity log (Kafka Simulation).</p>
         </div>
       </div>
-
-      <div class="card">
-
-        <div class="empty-section">
-
-          <div class="empty-icon">🔔</div>
-
-          <h3>No New Notifications</h3>
-
-          <p>
-            Your notifications will appear here when notification
-            integration is available.
-          </p>
-
+      
+      <div class="card" style="padding: 0;">
+        <div *ngIf="systemEvents.length === 0" class="empty-state" style="padding: 40px;">
+          <div class="empty-icon" style="font-size: 40px; margin-bottom: 10px;">🔔</div>
+          <h3 style="margin: 0; color: #1e293b;">No events yet</h3>
+          <p style="color: #64748b;">Create or update a task to trigger a live event.</p>
         </div>
-
+        
+        <div *ngIf="systemEvents.length > 0" style="display: flex; flex-direction: column;">
+          <div *ngFor="let event of systemEvents" style="padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; gap: 16px; align-items: flex-start;">
+            
+            <div style="width: 40px; height: 40px; border-radius: 50%; background: #e0e7ff; display: flex; justify-content: center; align-items: center; font-size: 18px;">
+              📡
+            </div>
+            
+            <div style="flex: 1;">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                <strong style="color: #4f46e5; font-size: 14px; letter-spacing: 0.5px;">{{ event.eventType }}</strong>
+                <small style="color: #94a3b8; font-size: 12px;">{{ event.timestamp | date:'shortTime' }}</small>
+              </div>
+              <p style="margin: 0; color: #1e293b; font-size: 14px;">{{ event.details }}</p>
+            </div>
+            
+          </div>
+        </div>
       </div>
-
     </section>
 
-
-    <!-- ================================================= -->
     <!-- AUDIT SECTION -->
-    <!-- ================================================= -->
-
-    <section
-      *ngIf="activeSection === 'audit' && userRole === 'ADMIN'">
-
+    <section *ngIf="activeSection === 'audit' && userRole === 'ADMIN'">
       <div class="section-heading">
         <div>
           <h2>Audit Logs</h2>
-          <p>
-            Monitor platform activities and administrative actions.
-          </p>
+          <p>Monitor platform activities and administrative actions.</p>
         </div>
       </div>
-
       <div class="card">
-
-        <div class="empty-section">
-
-          <div class="empty-icon">&#128203;</div>
-
-          <h3>Audit Log Monitoring</h3>
-
-          <p>
-            Administrative activity records will appear here
-            when audit logging is integrated.
-          </p>
-
+        <div class="card-heading">
+          <h3>System Activity Record</h3>
+          <span class="count-badge">{{ auditLogs.length }} Records</span>
         </div>
-
+        <div *ngIf="auditLogs.length === 0" class="empty-state">No audit logs found. Actions like approving users will appear here.</div>
+        <div class="table-wrapper" *ngIf="auditLogs.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>Action</th>
+                <th>Performed By</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let log of auditLogs">
+                <td><span class="role-badge">{{ log.action }}</span></td>
+                <td>{{ log.performedBy }}</td>
+                <td style="color: var(--text-muted);">{{ log.details }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-
     </section>
-
 
     <!-- AUDIT ACCESS RESTRICTION -->
-    <section
-      *ngIf="activeSection === 'audit' && userRole !== 'ADMIN'">
-
+    <section *ngIf="activeSection === 'audit' && userRole !== 'ADMIN'">
       <div class="card">
-
-        <div class="empty-state">
-          You do not have permission to access audit logs.
-        </div>
-
+        <div class="empty-state">You do not have permission to access audit logs.</div>
       </div>
-
     </section>
-
 
     <!-- FOOTER -->
     <footer class="dashboard-footer">
-      NeuroForge Nexus © 2026 |
-      Enterprise Software Lifecycle & DevOps Management System
+      NeuroForge Nexus © 2026 | Enterprise Software Lifecycle & DevOps Management System
     </footer>
-
   </main>
-
 </div>

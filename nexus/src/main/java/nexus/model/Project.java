@@ -1,6 +1,7 @@
 package nexus.model;
 
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.time.LocalDateTime;
 import java.util.HashSet;
 import java.util.Set;
@@ -16,9 +17,9 @@ public class Project {
     private String projectName;
     private String description;
     
-    // NEW FIELDS
-    private String deadline; 
+        private String deadline; 
     private String priority;
+    private String status = "PLANNING"; 
 
     @ManyToOne
     @JoinColumn(name = "manager_id")
@@ -30,6 +31,7 @@ public class Project {
         joinColumns = @JoinColumn(name = "project_id"),
         inverseJoinColumns = @JoinColumn(name = "user_id")
     )
+    @JsonIgnore // <--- CRITICAL: Prevents infinite JSON recursion
     private Set<User> teamMembers = new HashSet<>();
 
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -45,11 +47,13 @@ public class Project {
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
     
-    // NEW GETTERS AND SETTERS
     public String getDeadline() { return deadline; }
     public void setDeadline(String deadline) { this.deadline = deadline; }
-    public String getPriority() { return priority; }
+        public String getPriority() { return priority; }
     public void setPriority(String priority) { this.priority = priority; }
+    
+    public String getStatus() { return status; }
+    public void setStatus(String status) { this.status = status; }
     
     public User getManager() { return manager; }
     public void setManager(User manager) { this.manager = manager; }

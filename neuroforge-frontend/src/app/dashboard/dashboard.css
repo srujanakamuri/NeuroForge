@@ -861,4 +861,28 @@ td {
   .card {
     padding: 17px;
   }
+  /* Task board visibility fix */
+.kanban-board {
+  display: grid !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+.kanban-column {
+  display: block !important;
+  visibility: visible !important;
+  min-height: 240px;
+}
+
+.task-card {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  color: #292F83;
+  background: #FFFFFF;
+}
+
+.progress-column .task-card {
+  border-left: 4px solid #B7791F;
+}
 }
