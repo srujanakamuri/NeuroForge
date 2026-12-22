@@ -29,10 +29,9 @@ jobs:
         working-directory: nexus
         run: mvn test -DskipTests
 
-            - name: Set up Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+                  - name: Build frontend
+        working-directory: neuroforge-frontend
+        run: npx ng build --configuration development --no-progress
 
       - name: Install frontend deps
         working-directory: neuroforge-frontend
