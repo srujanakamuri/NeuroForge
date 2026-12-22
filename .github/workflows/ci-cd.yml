@@ -43,6 +43,6 @@ jobs:
         working-directory: neuroforge-frontend
         run: npm install
 
-      - name: Build frontend
+            - name: Build frontend
         working-directory: neuroforge-frontend
-        run: npx ng build --configuration development
+        run: npx ng build --configuration development --no-progress
