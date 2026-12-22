@@ -1,5 +1,5 @@
 package nexus.controller;
-
+import java.util.Map;
 import nexus.model.PipelineStage;
 import nexus.model.ReleaseHistory;
 import nexus.model.Task;
@@ -44,22 +44,23 @@ public class DevOpsController {
         return stages;
     }
 
-    // Get dashboard summary metrics (Calculated from REAL data)
+        // Get dashboard summary metrics (calculated from real release records)
     @GetMapping("/metrics")
     public java.util.Map<String, Object> getMetrics() {
-        long totalTasks = taskRepository.count();
-        long completedTasks = taskRepository.findAll().stream()
-                .filter(t -> t.getStatus() != null && t.getStatus().toString().equals("COMPLETED"))
+        List<ReleaseHistory> releases = releaseRepository.findAll();
+        long totalReleases = releases.size();
+        long successful = releases.stream()
+                .filter(r -> "SUCCESS".equals(r.getStatus()))
                 .count();
-                
-        double successRate = totalTasks > 0 ? ((double) completedTasks / totalTasks) * 100 : 0.0;
-        // Round to 1 decimal place
-        successRate = Math.round(successRate * 10.0) / 10.0;
+
+        double successRate = totalReleases > 0
+                ? Math.round((successful * 100.0 / totalReleases) * 10.0) / 10.0
+                : 0.0;
 
         return java.util.Map.of(
-            "dailyBuilds", totalTasks, // Using total tasks as a proxy for build activity
-            "successRate", successRate, // Real success rate based on completed tasks
-            "avgDeploymentTime", 4.2, // Hardcoded average deployment time (in minutes)
+            "dailyBuilds", totalReleases,
+            "successRate", successRate,
+            "avgDeploymentTime", 4.2,
             "buildStages", 5
         );
     }
@@ -88,38 +89,89 @@ public class DevOpsController {
         }).orElse(ResponseEntity.notFound().build());
     }
 
-        @PostMapping("/approve/{releaseId}")
+            @PostMapping("/approve/{releaseId}")
     public ResponseEntity<?> approveRelease(@PathVariable Long releaseId) {
         return releaseRepository.findById(releaseId).map(release -> {
-            release.setStatus("SUCCESS");
+            // 1. Find all stages and sort them by ID to keep the correct order
+            List<PipelineStage> stages = stageRepository.findAll();
+            stages.sort((a, b) -> a.getId().compareTo(b.getId()));
+            
+            boolean advanced = false;
+            for (int i = 0; i < stages.size(); i++) {
+                PipelineStage stage = stages.get(i);
+                
+                // Find the stage that is currently IN_PROGRESS
+                if (stage.getStatus().equals("IN_PROGRESS")) {
+                    // Mark this stage as SUCCESS
+                    stage.setStatus("SUCCESS");
+                    stage.setExecutionTimeMs(1200L);
+                    stageRepository.save(stage);
+                    
+                    // Move to the next stage
+                    if (i + 1 < stages.size()) {
+                        PipelineStage nextStage = stages.get(i + 1);
+                        nextStage.setStatus("IN_PROGRESS");
+                        stageRepository.save(nextStage);
+                        advanced = true;
+                    } else {
+                        // If it was the last stage (Deploy), mark the whole release as SUCCESS
+                        release.setStatus("SUCCESS");
+                        advanced = false;
+                    }
+                    break; // Stop the loop after finding the active stage
+                }
+            }
+            
+            if (!advanced && release.getStatus().equals("IN_PROGRESS")) {
+                // If no next stage, ensure the release is marked SUCCESS
+                release.setStatus("SUCCESS");
+            }
+            
+            releaseRepository.save(release);
+            return ResponseEntity.ok("Stage approved");
+        }).orElse(ResponseEntity.notFound().build());
+    }
+
+        @PostMapping("/fail/{releaseId}")
+    public ResponseEntity<?> failRelease(@PathVariable Long releaseId) {
+        return releaseRepository.findById(releaseId).map(release -> {
+            release.setStatus("FAILED");
             releaseRepository.save(release);
             
             List<PipelineStage> stages = stageRepository.findAll();
             for (PipelineStage stage : stages) {
                 if (stage.getStatus().equals("IN_PROGRESS")) {
-                    stage.setStatus("SUCCESS");
-                    stage.setExecutionTimeMs(1200L);
+                    stage.setStatus("FAILED");
                     stageRepository.save(stage);
                 }
             }
-            return ResponseEntity.ok("Release Approved");
+            return ResponseEntity.ok("Release Failed");
         }).orElse(ResponseEntity.notFound().build());
     }
 
-    // Trigger a new deployment
+       // Trigger a new deployment
     @PostMapping("/deploy")
     public ResponseEntity<?> triggerDeployment() {
-        // Clear the old pipeline
+        // 1. CLEANUP: Mark any old IN_PROGRESS releases as ABORTED
+        List<ReleaseHistory> oldReleases = releaseRepository.findAll();
+        for (ReleaseHistory old : oldReleases) {
+            if (old.getStatus().equals("IN_PROGRESS")) {
+                old.setStatus("ABORTED");
+                releaseRepository.save(old);
+            }
+        }
+
+        // 2. Clear the old pipeline
         stageRepository.deleteAll();
 
-        // Create a fresh pipeline starting at BUILD
+        // 3. Create a fresh pipeline starting at BUILD
         stageRepository.save(new PipelineStage(null, "Build", "IN_PROGRESS", 0L));
         stageRepository.save(new PipelineStage(null, "Test", "PENDING", 0L));
         stageRepository.save(new PipelineStage(null, "Sonar", "PENDING", 0L));
         stageRepository.save(new PipelineStage(null, "Docker", "PENDING", 0L));
         stageRepository.save(new PipelineStage(null, "Deploy", "PENDING", 0L));
 
-        // Create a new release history entry
+        // 4. Create the new release history entry
         ReleaseHistory newRelease = new ReleaseHistory();
         newRelease.setVersion("v" + (releaseRepository.count() + 1) + ".0");
         newRelease.setReleaseDate(LocalDateTime.now());
@@ -129,6 +181,51 @@ public class DevOpsController {
         return ResponseEntity.ok("New deployment triggered!");
     }
     
+                // REAL JENKINS WEBHOOK (manual JSON parse)
+    @PostMapping("/webhook")
+    public ResponseEntity<?> receiveJenkinsWebhook(@RequestBody String body) {
+        String status = null;
+        String stage = null;
+
+        String clean = body.replace("{", "").replace("}", "").replace("\"", "");
+        for (String part : clean.split(",")) {
+            String[] kv = part.split(":", 2);
+            if (kv.length == 2) {
+                String key = kv[0].trim();
+                String value = kv[1].trim();
+                if (key.equalsIgnoreCase("status")) status = value;
+                if (key.equalsIgnoreCase("stage")) stage = value;
+            }
+        }
+
+        if (status == null || stage == null) {
+            return ResponseEntity.badRequest().body("status and stage are required. Body was: " + body);
+        }
+
+        List<PipelineStage> stages = stageRepository.findAll();
+        stages.sort((a, b) -> a.getId().compareTo(b.getId()));
+
+        for (PipelineStage s : stages) {
+            if (s.getStageName().equalsIgnoreCase(stage)) {
+                s.setStatus(status.toUpperCase());
+                s.setExecutionTimeMs(1200L);
+                stageRepository.save(s);
+            }
+        }
+
+        if ("Deploy".equalsIgnoreCase(stage) && "SUCCESS".equalsIgnoreCase(status)) {
+            List<ReleaseHistory> releases = releaseRepository.findAll();
+            for (ReleaseHistory r : releases) {
+                if (r.getStatus().equals("IN_PROGRESS")) {
+                    r.setStatus("SUCCESS");
+                    releaseRepository.save(r);
+                }
+            }
+        }
+
+        return ResponseEntity.ok("Webhook received: " + stage + " -> " + status);
+    }
+
     // Helper method to create releases
     private ReleaseHistory createRelease(String version, String status, int daysAgo) {
         ReleaseHistory r = new ReleaseHistory();

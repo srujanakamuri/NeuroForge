@@ -100,11 +100,11 @@
         <tr *ngFor="let release of releaseHistory">
           <td><strong>{{ release.version }}</strong></td>
           <td>{{ release.releaseDate | date:'medium' }}</td>
-          <td>
+                    <td>
             <span class="badge" 
                   [ngClass]="{
                     'success': release.status === 'SUCCESS',
-                    'failed': release.status === 'FAILED',
+                    'failed': release.status === 'FAILED' || release.status === 'ABORTED',
                     'pending': release.status === 'IN_PROGRESS',
                     'rolled-back': release.status === 'ROLLED_BACK'
                   }">
@@ -112,17 +112,30 @@
             </span>
           </td>
           <td>
+            <!-- Only show Approve and Fail for the active pipeline -->
             <button *ngIf="release.status === 'IN_PROGRESS'" 
                     class="btn-approve" 
+                    style="background: #10b981; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px;"
                     (click)="approveRelease(release.id)">
-              ✓ Approve Deploy
+              ✓ Approve
             </button>
+            <button *ngIf="release.status === 'IN_PROGRESS'" 
+                    class="btn-fail" 
+                    style="background: #ef4444; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; margin-left: 8px;"
+                    (click)="failRelease(release.id)">
+              ❌ Fail
+            </button>
+
+            <!-- Show Rollback for SUCCESS -->
             <button *ngIf="release.status === 'SUCCESS'" 
                     class="btn-rollback" 
+                    style="background: #f59e0b; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px;"
                     (click)="rollback(release.id)">
               ⏪ Rollback
             </button>
-            <span *ngIf="release.status === 'FAILED' || release.status === 'ROLLED_BACK'" style="color: #94a3b8; font-size: 12px;">
+
+            <!-- No actions for FAILED, ABORTED, or ROLLED_BACK -->
+            <span *ngIf="release.status === 'FAILED' || release.status === 'ABORTED' || release.status === 'ROLLED_BACK'" style="color: #94a3b8; font-size: 12px;">
               No Actions
             </span>
           </td>

@@ -106,6 +106,18 @@ export class DevopsComponent implements OnInit {
     });
   }
 
+   failRelease(releaseId: number): void {
+    if (!confirm('Are you sure you want to simulate a build failure?')) return;
+
+    this.http.post(`${this.API_URL}/fail/${releaseId}`, {}, { responseType: 'text' }).subscribe({
+      next: () => {
+        alert('Deployment Failed!');
+        this.loadData();
+      },
+      error: (err) => alert('Failed to simulate failure')
+    });
+  }
+
   triggerDeployment(): void {
     if (!confirm('Are you sure you want to trigger a new deployment?')) return;
 
