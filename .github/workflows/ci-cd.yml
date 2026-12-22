@@ -14,12 +14,17 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-            - name: Set up Java
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
+
+      - name: Verify Java and Maven
+        run: |
+          java -version
+          mvn -version
 
       - name: Build backend
         working-directory: nexus
@@ -29,9 +34,10 @@ jobs:
         working-directory: nexus
         run: mvn test -DskipTests
 
-                  - name: Build frontend
-        working-directory: neuroforge-frontend
-        run: npx ng build --configuration development --no-progress
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
 
       - name: Install frontend deps
         working-directory: neuroforge-frontend
