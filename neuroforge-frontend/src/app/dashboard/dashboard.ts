@@ -1,4 +1,5 @@
 import { DevopsComponent } from './devops/devops';
+import { MonitoringComponent } from './monitoring/monitoring';
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { HttpClient, HttpClientModule, HttpHeaders } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
@@ -62,11 +63,12 @@ interface AuditLog {
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [
+    imports: [
     CommonModule,
     FormsModule,
     HttpClientModule,
-    DevopsComponent // <-- MAKE SURE THIS IS ONLY HERE ONCE
+    DevopsComponent,
+    MonitoringComponent
   ],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css']

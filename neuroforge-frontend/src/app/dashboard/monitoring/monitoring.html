@@ -1,0 +1,90 @@
+<div class="monitoring-container">
+  <h2>Release &amp; Monitoring Dashboard</h2>
+  <p class="subtitle">Milestone 4 — service health, resources, blue-green deployment and alerts.</p>
+
+  <div *ngIf="isLoading" class="loading">Loading monitoring data...</div>
+
+  <!-- 1. SERVICE HEALTH -->
+  <div class="card" *ngIf="health">
+    <h3>1. Service Health</h3>
+    <p class="hint">{{ health.healthyCount }} / {{ health.totalCount }} services healthy</p>
+    <div class="health-grid">
+      <div class="health-box" *ngFor="let item of getServices(health)">
+        <span class="dot" [ngClass]="item.status === 'UP' ? 'up' : 'down'"></span>
+        <strong>{{ item.name }}</strong>
+        <span class="status-text">{{ item.status }} <span *ngIf="item.port">:{{ item.port }}</span></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. RESOURCE MONITORING -->
+  <div class="card" *ngIf="resources">
+    <h3>2. Resource Monitoring</h3>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-top">CPU Usage <span>⚙️</span></div>
+        <h2>{{ resources.cpuPercent }}%</h2>
+        <p>{{ resources.availableProcessors }} processors</p>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">Memory Usage <span>🧠</span></div>
+        <h2>{{ resources.memoryPercent }}%</h2>
+        <p>{{ resources.memoryUsedMb }} MB / {{ resources.memoryTotalMb }} MB</p>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">Uptime <span>⏱️</span></div>
+        <h2>{{ uptime?.uptimePercent }}%</h2>
+        <p>Target 99.99%</p>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">MTTR <span>🔧</span></div>
+        <h2>{{ uptime?.mttrMinutes }}m</h2>
+        <p>Target 12 minutes</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. DEPLOYMENT TRACKING / BLUE-GREEN -->
+  <div class="card" *ngIf="blueGreen">
+    <h3>3. Deployment Tracking — Blue-Green</h3>
+    <div class="bluegreen">
+      <div class="env blue">
+        <h4>BLUE (previous)</h4>
+        <p>{{ blueGreen.blueVersion }}</p>
+      </div>
+      <div class="env green" [class.active]="blueGreen.activeEnvironment === 'GREEN'">
+        <h4>GREEN (current)</h4>
+        <p>{{ blueGreen.greenVersion }}</p>
+      </div>
+    </div>
+    <p class="hint">Active environment: <strong>{{ blueGreen.activeEnvironment }}</strong></p>
+    <button class="btn btn-primary" (click)="switchTraffic()">⇄ Switch Traffic</button>
+  </div>
+
+  <!-- 4. ALERTS -->
+  <div class="card">
+    <h3>4. Alert Management</h3>
+    <div *ngIf="alerts.length === 0" class="empty-state">No alerts.</div>
+    <ul class="alert-list">
+      <li *ngFor="let a of alerts" [ngClass]="'severity-' + a.severity.toLowerCase()">
+        <span class="sev">{{ a.severity }}</span>
+        <strong>{{ a.component }}</strong>
+        <span>{{ a.message }}</span>
+      </li>
+    </ul>
+  </div>
+
+  <!-- 5. LOG ANALYSIS -->
+  <div class="card" *ngIf="logs">
+    <h3>5. Log Analysis</h3>
+    <pre class="log-view">{{ logs.lines.join('\n') }}</pre>
+  </div>
+
+  <!-- 6. ROLLBACK VALIDATION -->
+  <div class="card">
+    <h3>6. Rollback Validation</h3>
+    <p class="hint">Use the DevOps → Release History screen and click <strong>Rollback</strong> on a
+      <code>SUCCESS</code> release. The previous image (<code>neuroforge-nexus:v1</code>) is
+      started on port 8083 and serves the API — confirming rollback works end to end.</p>
+  </div>
+</div>
