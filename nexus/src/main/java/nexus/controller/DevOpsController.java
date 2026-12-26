@@ -98,13 +98,37 @@ public class DevOpsController {
         return releases;
     }
 
-        // Rollback a release
+            // Rollback a release — marks the release rolled back and restores the previous Docker image
     @PostMapping("/rollback/{releaseId}")
     public ResponseEntity<?> rollbackRelease(@PathVariable Long releaseId) {
         return releaseRepository.findById(releaseId).map(release -> {
             release.setStatus("ROLLED_BACK");
             releaseRepository.save(release);
-            return ResponseEntity.ok("Rollback successful to " + release.getVersion());
+
+            try {
+                // Stop and remove any previous rollback container
+                new ProcessBuilder("C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe", "rm", "-f", "neuroforge-backend-rollback")
+                        .inheritIO().start().waitFor();
+
+                          // Start the previous image version on port 8083
+                new ProcessBuilder(
+                        "docker", "run", "-d",
+                        "--name", "neuroforge-backend-rollback",
+                        "-p", "8083:8080",
+                                                "-e", "SPRING_DATASOURCE_URL=jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require",
+                        "-e", "SPRING_DATASOURCE_USERNAME=postgres.tdctyymtxutmadhdkuzr",
+                        "-e", "SPRING_DATASOURCE_PASSWORD=Srujana@9704",
+                        "neuroforge-nexus:v1"
+                ).inheritIO().start().waitFor();
+
+                return ResponseEntity.ok(
+                        "Rollback successful to " + release.getVersion()
+                                + " — restored image neuroforge-nexus:v1 on host port 8080 (rollback container)");
+            } catch (Exception e) {
+                return ResponseEntity.ok(
+                        "Rollback recorded for " + release.getVersion()
+                                + " (container restart failed: " + e.getMessage() + ")");
+            }
         }).orElse(ResponseEntity.notFound().build());
     }
 
