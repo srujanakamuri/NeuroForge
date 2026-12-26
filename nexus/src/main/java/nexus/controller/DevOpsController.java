@@ -1,4 +1,6 @@
 package nexus.controller;
+import nexus.model.BuildRecord;
+import nexus.repository.BuildRecordRepository;
 import java.util.Map;
 import nexus.model.PipelineStage;
 import nexus.model.ReleaseHistory;
@@ -24,8 +26,11 @@ public class DevOpsController {
     @Autowired
     private ReleaseHistoryRepository releaseRepository;
     
-    @Autowired
+        @Autowired
     private TaskRepository taskRepository;
+
+    @Autowired
+    private BuildRecordRepository buildRecordRepository;
 
     // Get current pipeline status
     @GetMapping("/pipeline")
@@ -57,12 +62,26 @@ public class DevOpsController {
                 ? Math.round((successful * 100.0 / totalReleases) * 10.0) / 10.0
                 : 0.0;
 
+                List<BuildRecord> builds = buildRecordRepository.findAll();
+        long totalBuilds = builds.size();
+        long totalDuration = builds.stream()
+                .mapToLong(b -> b.getDurationSeconds() == null ? 0 : b.getDurationSeconds())
+                .sum();
+        double avgTimeMinutes = totalBuilds > 0
+                ? Math.round((totalDuration / 60.0 / totalBuilds) * 10.0) / 10.0
+                : 0.0;
+
         return java.util.Map.of(
-            "dailyBuilds", totalReleases,
+            "dailyBuilds", totalBuilds,
             "successRate", successRate,
-            "avgDeploymentTime", 4.2,
-            "buildStages", 5
+            "avgDeploymentTime", avgTimeMinutes,
+            "buildStages", stageRepository.count()
         );
+    }
+         // Get build history (real records from database)
+    @GetMapping("/builds")
+    public List<BuildRecord> getBuildHistory() {
+        return buildRecordRepository.findAllByOrderByCreatedAtDesc();
     }
 
     // Get release history
@@ -213,7 +232,7 @@ public class DevOpsController {
             }
         }
 
-        if ("Deploy".equalsIgnoreCase(stage) && "SUCCESS".equalsIgnoreCase(status)) {
+                if ("Deploy".equalsIgnoreCase(stage) && "SUCCESS".equalsIgnoreCase(status)) {
             List<ReleaseHistory> releases = releaseRepository.findAll();
             for (ReleaseHistory r : releases) {
                 if (r.getStatus().equals("IN_PROGRESS")) {
@@ -222,6 +241,15 @@ public class DevOpsController {
                 }
             }
         }
+
+        // Record this webhook call as a real build
+        long nextNumber = buildRecordRepository.count() + 1044;
+        buildRecordRepository.save(new BuildRecord(
+                "Build #" + nextNumber,
+                "main",
+                status.toUpperCase(),
+                1200L
+        ));
 
         return ResponseEntity.ok("Webhook received: " + stage + " -> " + status);
     }

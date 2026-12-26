@@ -23,6 +23,15 @@ interface Metrics {
   buildStages: number;
 }
 
+interface BuildRecord {
+  id: number;
+  buildNumber: string;
+  branch: string;
+  status: string;
+  durationSeconds: number;
+  createdAt: string;
+}
+
 @Component({
   selector: 'app-devops',
   standalone: true,
@@ -33,9 +42,9 @@ interface Metrics {
 export class DevopsComponent implements OnInit {
   
   private readonly API_URL = '/api/devops';
-  
-   pipelineStages: PipelineStage[] = [];
+    pipelineStages: PipelineStage[] = [];
   releaseHistory: ReleaseHistory[] = [];
+  buildHistory: BuildRecord[] = [];
   metrics: Metrics | null = null;
   isLoading = true;
   constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
@@ -65,6 +74,14 @@ export class DevopsComponent implements OnInit {
         this.pipelineStages = [];
         this.cdr.detectChanges();
       }
+    });
+
+        this.http.get<BuildRecord[]>(`${this.API_URL}/builds`).subscribe({
+      next: (data) => {
+        this.buildHistory = data || [];
+        this.cdr.detectChanges();
+      },
+      error: (err) => console.error('Error loading builds', err)
     });
 
     this.http.get<ReleaseHistory[]>(`${this.API_URL}/releases`).subscribe({

@@ -50,36 +50,38 @@
       </ng-container>
     </div>
   </div>
-     <!-- BUILD TRACKING (Milestone 3) -->
+       <!-- BUILD TRACKING (real data from database) -->
   <div class="card" style="margin-bottom: 20px;">
     <h3>Recent Build History</h3>
-    <table class="release-table">
+    <div *ngIf="buildHistory.length === 0" class="empty-state">
+      No builds recorded yet. Run a Jenkins build to create one.
+    </div>
+    <table class="release-table" *ngIf="buildHistory.length > 0">
       <thead>
         <tr>
           <th>Build Number</th>
           <th>Branch</th>
           <th>Status</th>
           <th>Execution Time</th>
+          <th>Date</th>
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td><strong>#1045</strong></td>
-          <td>main</td>
-          <td><span class="badge success">SUCCESS</span></td>
-          <td>1m 42s</td>
-        </tr>
-        <tr>
-          <td><strong>#1044</strong></td>
-          <td>feature/login</td>
-          <td><span class="badge failed">FAILED</span></td>
-          <td>0m 45s</td>
-        </tr>
-        <tr>
-          <td><strong>#1043</strong></td>
-          <td>main</td>
-          <td><span class="badge success">SUCCESS</span></td>
-          <td>1m 38s</td>
+        <tr *ngFor="let b of buildHistory">
+          <td><strong>{{ b.buildNumber }}</strong></td>
+          <td>{{ b.branch }}</td>
+          <td>
+            <span class="badge" 
+                  [ngClass]="{
+                    'success': b.status === 'SUCCESS',
+                    'failed': b.status === 'FAILED',
+                    'pending': b.status === 'IN_PROGRESS'
+                  }">
+              {{ b.status }}
+            </span>
+          </td>
+          <td>{{ (b.durationSeconds || 0) }}ms</td>
+          <td>{{ b.createdAt | date:'short' }}</td>
         </tr>
       </tbody>
     </table>
