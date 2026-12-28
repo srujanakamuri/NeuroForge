@@ -316,9 +316,6 @@
       <div class="card" style="padding: 0; overflow: hidden; border: none; background: transparent; box-shadow: none;">
         <app-devops></app-devops>
       </div>
-
-      <!-- MILESTONE 4: RELEASE & MONITORING DASHBOARD -->
-      <app-monitoring></app-monitoring>
     </section>
 
            <!-- USERS SECTION -->
@@ -634,18 +631,167 @@
           </table>
         </div>
       </div>
-    </section>
+       </section>
 
-    <!-- TASKS SECTION -->
+    <!-- KANBAN BOARD SECTION -->
+        <!-- KANBAN BOARD SECTION -->
+    <section *ngIf="activeSection === 'kanban'">
+      <div class="section-heading">
+        <div>
+          <h2>Agile Board &amp; Tracking</h2>
+          <p>Visual workflow — move tasks from To Do → In Progress → Done</p>
+        </div>
+      </div>
+
+      <!-- FILTERS -->
+      <div class="card" style="margin-bottom: 20px;">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+          <div class="form-group" style="margin: 0;">
+            <label>Filter by Project</label>
+            <select
+              [value]="selectedProjectForTasks ?? ''"
+              (change)="onTaskProjectChange($any($event.target).value)"
+              style="width: 100%; padding: 10px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px;">
+              <option value="">All projects</option>
+              <option *ngFor="let project of projects" [value]="project.id">
+                {{ project.projectName }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group" style="margin: 0;">
+            <label>Filter by Sprint</label>
+            <select [(ngModel)]="selectedSprintForSummary"
+              style="width: 100%; padding: 10px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); border-radius: 6px;">
+              <option [ngValue]="null">All sprints</option>
+              <option *ngFor="let s of sprints" [ngValue]="s.id">
+                {{ s.name }}
+              </option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUMMARY CARDS -->
+      <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr 1fr; margin-bottom: 20px;">
+        <div class="stat-card">
+          <div class="stat-top">Total Tasks <span>📋</span></div>
+          <h2>{{ sprintTaskCounts.total }}</h2>
+          <p>in current view</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">To Do <span>⏳</span></div>
+          <h2>{{ sprintTaskCounts.todo }}</h2>
+          <p>not started</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">In Progress <span>🔄</span></div>
+          <h2>{{ sprintTaskCounts.inProgress }}</h2>
+          <p>being worked on</p>
+        </div>
+        <div class="stat-card">
+          <div class="stat-top">Completed <span>✅</span></div>
+          <h2>{{ sprintTaskCounts.done }}</h2>
+          <p>finished</p>
+        </div>
+      </div>
+
+      <div *ngIf="isLoadingTasks" class="card empty-state" style="text-align: center; padding: 20px;">
+        Loading board...
+      </div>
+
+      <!-- KANBAN BOARD — 3 COLUMNS ONLY -->
+      <div *ngIf="!isLoadingTasks" class="kanban-board">
+
+        <!-- TO DO -->
+        <div class="kanban-column todo-column">
+          <div class="kanban-heading">
+            TO DO
+            <span class="count-badge" style="margin-left: 8px;">{{ sprintTaskCounts.todo }}</span>
+          </div>
+          <ng-container *ngFor="let task of sprintTasks">
+            <div *ngIf="task.status.includes('TODO')" class="task-card">
+              <h4>{{ task.title }}</h4>
+              <p>{{ task.description }}</p>
+              <div class="task-assignee">
+                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
+              </div>
+              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                Story Points: {{ task.storyPoints || 0 }}
+              </div>
+              <div *ngIf="task.sprint" style="font-size: 12px; color: #3b82f6; font-weight: bold; margin-top: 2px;">
+                Sprint: {{ task.sprint.name }}
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button *ngIf="canUpdateTasks()" class="btn btn-secondary btn-small"
+                  (click)="updateTaskStatus(task.id, 'IN_PROGRESS')">
+                  Start Task →
+                </button>
+              </div>
+            </div>
+          </ng-container>
+          <div *ngIf="sprintTaskCounts.todo === 0" class="empty-state">No pending tasks.</div>
+        </div>
+
+        <!-- IN PROGRESS -->
+        <div class="kanban-column progress-column">
+          <div class="kanban-heading">
+            IN PROGRESS
+            <span class="count-badge" style="margin-left: 8px;">{{ sprintTaskCounts.inProgress }}</span>
+          </div>
+          <ng-container *ngFor="let task of sprintTasks">
+            <div *ngIf="task.status.includes('PROGRESS')" class="task-card">
+              <h4>{{ task.title }}</h4>
+              <p>{{ task.description }}</p>
+              <div class="task-assignee">
+                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
+              </div>
+              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                Story Points: {{ task.storyPoints || 0 }}
+              </div>
+              <div style="display: flex; gap: 8px; margin-top: 10px;">
+                <button *ngIf="canUpdateTasks()" class="btn btn-primary btn-small"
+                  (click)="updateTaskStatus(task.id, 'COMPLETED')">
+                  Complete ✓
+                </button>
+              </div>
+            </div>
+          </ng-container>
+          <div *ngIf="sprintTaskCounts.inProgress === 0" class="empty-state">No tasks in progress.</div>
+        </div>
+
+        <!-- COMPLETED -->
+        <div class="kanban-column completed-column">
+          <div class="kanban-heading">
+            COMPLETED
+            <span class="count-badge" style="margin-left: 8px;">{{ sprintTaskCounts.done }}</span>
+          </div>
+          <ng-container *ngFor="let task of sprintTasks">
+            <div *ngIf="task.status.includes('COMPLETED')" class="task-card">
+              <h4 class="completed-task">{{ task.title }}</h4>
+              <p>{{ task.description }}</p>
+              <div class="task-assignee">
+                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
+              </div>
+              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
+                Story Points: {{ task.storyPoints || 0 }}
+              </div>
+            </div>
+          </ng-container>
+          <div *ngIf="sprintTaskCounts.done === 0" class="empty-state">No completed tasks.</div>
+        </div>
+      </div>
+    </section>
+        <!-- TASKS SECTION -->
     <section *ngIf="activeSection === 'tasks'">
       <div class="section-heading">
         <div>
           <h2>Task Management</h2>
-          <p>View assigned tasks and track work progress.</p>
+          <p>Create sprints, create tasks, and manage the workflow.</p>
         </div>
       </div>
 
-                  <!-- SPRINT MANAGEMENT & METRICS -->
+      <!-- CREATE SPRINT + METRICS -->
       <div class="content-grid" style="margin-bottom: 20px;">
         <div class="card" *ngIf="canManageTasks()">
           <h3>Create Sprint</h3>
@@ -670,25 +816,29 @@
           <button class="btn btn-primary" (click)="createSprint()">Create Sprint</button>
         </div>
 
-        <!-- MILESTONE 2 EXPECTED DASHBOARD METRICS -->
         <div class="card">
-          <h3>Sprint Metrics (Milestone 2)</h3>
-          <div class="stats-grid" style="grid-template-columns: 1fr 1fr;">
+          <h3>Sprint Metrics</h3>
+          <div class="stats-grid" style="grid-template-columns: 1fr 1fr 1fr;">
             <div class="stat-card">
-              <div class="stat-top">Velocity <span>📈</span></div>
-              <h2>67</h2>
-              <p>Story points completed per sprint</p>
+              <div class="stat-top">Sprints <span>📈</span></div>
+              <h2>{{ sprints.length }}</h2>
+              <p>total</p>
+            </div>
+            <div class="stat-card">
+              <div class="stat-top">Velocity <span>🏃</span></div>
+              <h2>{{ sprintVelocity }}</h2>
+              <p>pts/sprint</p>
             </div>
             <div class="stat-card">
               <div class="stat-top">Burndown <span>📉</span></div>
-              <h2>94%</h2>
-              <p>Tasks completed in current sprint</p>
+              <h2>{{ sprintBurndownPercent }}%</h2>
+              <p>{{ sprintOnTrack ? 'On track' : 'Behind' }}</p>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- ACTIVE SPRINTS LIST -->
+      <!-- SPRINT LIST -->
       <div class="card">
         <div class="card-heading">
           <h3>Sprint List</h3>
@@ -701,8 +851,8 @@
               <tr>
                 <th>Sprint Name</th>
                 <th>Goal</th>
-                <th>Start Date</th>
-                <th>End Date</th>
+                <th>Start</th>
+                <th>End</th>
                 <th>Status</th>
               </tr>
             </thead>
@@ -719,7 +869,7 @@
         </div>
       </div>
 
-      <!-- PROJECT SELECTION -->
+      <!-- SELECT PROJECT + CREATE TASK -->
       <div class="card">
         <div class="form-group project-selector">
           <label>Select Project</label>
@@ -734,7 +884,6 @@
           </select>
         </div>
 
-        <!-- CREATE TASK -->
         <div *ngIf="canManageTasks() && selectedProjectForTasks !== null" class="create-task-panel">
           <h3>Create New Task</h3>
           <div class="form-grid">
@@ -746,9 +895,7 @@
               <label>Assign To</label>
               <select [(ngModel)]="newTask.assignedUser.id">
                 <option [ngValue]="0">Select team member</option>
-                <option *ngFor="let user of users" [ngValue]="user.id">
-                  {{ user.name }}
-                </option>
+                <option *ngFor="let user of users" [ngValue]="user.id">{{ user.name }}</option>
               </select>
             </div>
             <div class="form-group">
@@ -759,16 +906,16 @@
                 <option value="LOW">Low</option>
               </select>
             </div>
-                        <div class="form-group">
+            <div class="form-group">
               <label>Due Date</label>
               <input type="date" [(ngModel)]="newTask.dueDate">
             </div>
-                        <div class="form-group">
+            <div class="form-group">
               <label>Story Points</label>
               <input type="number" [(ngModel)]="newTask.storyPoints" placeholder="e.g. 5" min="0">
             </div>
             <div class="form-group">
-              <label>Sprint (Optional)</label>
+              <label>Sprint</label>
               <select [(ngModel)]="newTask.sprint.id">
                 <option [ngValue]="0">Backlog (No Sprint)</option>
                 <option *ngFor="let s of sprints" [ngValue]="s.id">{{ s.name }}</option>
@@ -785,108 +932,83 @@
         </div>
       </div>
 
-      <!-- LOADING STATE -->
-      <div *ngIf="isLoadingTasks" class="card empty-state" style="text-align: center; padding: 20px;">
-        Loading tasks, please wait...
-      </div>
-
-      <!-- KANBAN BOARD -->
-      <div *ngIf="selectedProjectForTasks !== null && !isLoadingTasks" class="kanban-board">
-
-        <!-- TO DO -->
-        <div class="kanban-column todo-column">
-          <div class="kanban-heading">TO DO</div>
-          <ng-container *ngFor="let task of tasks">
-                       <div *ngIf="task.status.includes('TODO')" class="task-card">
-              <h4>{{ task.title }}</h4>
-              <p>{{ task.description }}</p>
-              <div class="task-assignee">
-                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
-              </div>
-                            <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
-                Story Points: {{ task.storyPoints || 0 }}
-              </div>
-              <div style="font-size: 12px; color: #3b82f6; font-weight: bold; margin-top: 2px;" *ngIf="task.sprint">
-                Sprint: {{ task.sprint.name }}
-              </div>
-              <div style="display: flex; gap: 8px; margin-top: 10px;">
-                <button *ngIf="canUpdateTasks()" class="btn btn-secondary btn-small"
-                  (click)="updateTaskStatus(task.id, 'IN_PROGRESS')">
-                  Start Task
-                </button>
-                <button *ngIf="userRole === 'ADMIN'" (click)="deleteTask(task.id)"
-                  style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">
-                  🗑️ Delete
-                </button>
-              </div>
-            </div>
-          </ng-container>
-          <div *ngIf="!hasTasksWithStatus('TODO')" class="empty-state">
-            No pending tasks.
-          </div>
+      <!-- TASK TABLE -->
+      <div class="card">
+        <div class="card-heading">
+          <h3>Tasks in Project</h3>
+          <span class="count-badge">{{ tasks.length }} Tasks</span>
         </div>
-
-        <!-- IN PROGRESS -->
-        <div class="kanban-column progress-column">
-          <div class="kanban-heading">IN PROGRESS</div>
-          <ng-container *ngFor="let task of tasks">
-                        <div *ngIf="task.status.includes('PROGRESS')" class="task-card">
-              <h4>{{ task.title }}</h4>
-              <p>{{ task.description }}</p>
-              <div class="task-assignee">
-                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
-              </div>
-              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
-                Story Points: {{ task.storyPoints || 0 }}
-              </div>
-              <div style="display: flex; gap: 8px; margin-top: 10px;">
-                <button *ngIf="canUpdateTasks()" class="btn btn-primary btn-small"
-                  (click)="updateTaskStatus(task.id, 'COMPLETED')">
-                  Complete
-                </button>
-                <button *ngIf="userRole === 'ADMIN'" (click)="deleteTask(task.id)"
-                  style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">
-                  🗑️ Delete
-                </button>
-              </div>
-            </div>
-          </ng-container>
-          <div *ngIf="!hasTasksWithStatus('IN_PROGRESS')" class="empty-state">
-            No tasks in progress.
-          </div>
+        <div *ngIf="selectedProjectForTasks === null" class="empty-state">
+          Select a project to view its tasks.
         </div>
-
-        <!-- COMPLETED -->
-        <div class="kanban-column completed-column">
-          <div class="kanban-heading">COMPLETED</div>
-          <ng-container *ngFor="let task of tasks">
-                        <div *ngIf="task.status.includes('COMPLETED')" class="task-card">
-              <h4 class="completed-task">{{ task.title }}</h4>
-              <p>{{ task.description }}</p>
-              <div class="task-assignee">
-                Assigned: {{ task.assignedUser?.name || 'Not assigned' }}
-              </div>
-              <div style="font-size: 12px; color: #64748b; margin-top: 4px;">
-                Story Points: {{ task.storyPoints || 0 }}
-              </div>
-              <div style="display: flex; gap: 8px; margin-top: 10px;">
-                <button *ngIf="userRole === 'ADMIN'" (click)="deleteTask(task.id)"
-                  style="background: #fee2e2; color: #b91c1c; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600;">
-                  🗑️ Delete
-                </button>
-              </div>
-            </div>
-          </ng-container>
-          <div *ngIf="!hasTasksWithStatus('COMPLETED')" class="empty-state">
-            No completed tasks.
-          </div>
+        <div *ngIf="selectedProjectForTasks !== null && tasks.length === 0 && !isLoadingTasks" class="empty-state">
+          No tasks yet. Use "Create New Task" above.
+        </div>
+        <div *ngIf="isLoadingTasks" class="empty-state" style="text-align: center;">Loading tasks...</div>
+        <div class="table-wrapper" *ngIf="tasks.length > 0">
+          <table>
+            <thead>
+              <tr>
+                <th>Task</th>
+                <th>Assignee</th>
+                <th>Priority</th>
+                <th>Points</th>
+                <th>Sprint</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let task of tasks">
+                <td>
+                  <strong>{{ task.title }}</strong><br>
+                  <small style="color:#64748b;">{{ task.description }}</small>
+                </td>
+                <td>{{ task.assignedUser?.name || 'Unassigned' }}</td>
+                <td>{{ task.priority || 'MEDIUM' }}</td>
+                <td>{{ task.storyPoints || 0 }}</td>
+                <td>{{ task.sprint?.name || 'Backlog' }}</td>
+                <td><span class="role-badge">{{ task.status }}</span></td>
+                <td>
+                  <button *ngIf="canUpdateTasks() && task.status.includes('TODO')"
+                    class="btn btn-secondary btn-small"
+                    (click)="updateTaskStatus(task.id, 'IN_PROGRESS')">Start</button>
+                  <button *ngIf="canUpdateTasks() && task.status.includes('PROGRESS')"
+                    class="btn btn-primary btn-small"
+                    (click)="updateTaskStatus(task.id, 'COMPLETED')">Complete</button>
+                  <button *ngIf="userRole === 'ADMIN'"
+                    style="background: #fee2e2; color: #b91c1c; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 12px;"
+                    (click)="deleteTask(task.id)">🗑️</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
+    </section>
+          <!-- MILESTONE 4 — Monitoring Sections (each sidebar item opens one card) -->
+    <section *ngIf="activeSection === 'health'">
+      <app-monitoring [section]="'health'"></app-monitoring>
+    </section>
 
-      <!-- NO PROJECT SELECTED -->
-      <div *ngIf="selectedProjectForTasks === null && !isLoadingTasks" class="card empty-state">
-        Select a project to view its tasks.
-      </div>
+    <section *ngIf="activeSection === 'resources'">
+      <app-monitoring [section]="'resources'"></app-monitoring>
+    </section>
+
+    <section *ngIf="activeSection === 'bluegreen'">
+      <app-monitoring [section]="'bluegreen'"></app-monitoring>
+    </section>
+
+    <section *ngIf="activeSection === 'alerts'">
+      <app-monitoring [section]="'alerts'"></app-monitoring>
+    </section>
+
+    <section *ngIf="activeSection === 'logs'">
+      <app-monitoring [section]="'logs'"></app-monitoring>
+    </section>
+
+    <section *ngIf="activeSection === 'rollback'">
+      <app-monitoring [section]="'rollback'"></app-monitoring>
     </section>
     <!-- NOTIFICATIONS SECTION -->
     <section *ngIf="activeSection === 'notifications'">

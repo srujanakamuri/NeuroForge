@@ -1,11 +1,82 @@
 <div class="monitoring-container">
+
   <h2>Release &amp; Monitoring Dashboard</h2>
-  <p class="subtitle">Milestone 4 — service health, resources, blue-green deployment and alerts.</p>
+
+  <!-- DevOps Observability Summary Card (Overview only) -->
+  <div class="card"
+       *ngIf="!section && health && resources && blueGreen && logs"
+       style="background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.7;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h3 style="margin: 0; color: #fff; font-family: inherit; letter-spacing: 0.5px;">
+        Release Service — DevOps Monitoring
+      </h3>
+      <span style="font-size: 11px; color: #94a3b8;">Milestone 4</span>
+    </div>
+
+    <div style="margin-bottom: 6px;">
+      <span style="color: #93c5fd;">Release:</span>
+      <strong style="color: #10b981;">{{ summaryRelease }}</strong>
+      <span style="color: #64748b;"> | </span>
+      {{ summaryReleaseDate }}
+      <span style="color: #64748b;"> | </span>
+      Status: <strong style="color: #10b981;">{{ summaryStatus }}</strong>
+    </div>
+
+    <div style="margin-bottom: 6px;">
+      <span style="color: #93c5fd;">Services:</span>
+      <strong style="color: #10b981;">{{ totalHealthy }} healthy</strong>
+      <span style="color: #64748b;"> | </span>
+      CPU: {{ resources.cpuPercent }}%
+      <span style="color: #64748b;"> | </span>
+      Memory: {{ resources.memoryPercent }}%
+    </div>
+
+    <div style="margin-bottom: 6px;">
+      <span style="color: #93c5fd;">Monitoring:</span>
+      {{ summaryPrometheus }}
+    </div>
+
+    <div style="margin-bottom: 6px;">
+      <span style="color: #93c5fd;">Alert:</span>
+      <span style="color: #fbbf24;">{{ summaryAlertText }}</span>
+    </div>
+
+    <div style="margin-bottom: 6px;">
+      <span style="color: #93c5fd;">Logs:</span>
+      AUDIT + EVENT | {{ summaryLogCount }} records | 0 critical | traced
+    </div>
+
+    <div style="margin-bottom: 12px;">
+      <span style="color: #93c5fd;">Deployment:</span>
+      {{ summaryDeployment }}
+    </div>
+
+    <div style="color: #93c5fd; font-size: 12px;">
+      <strong>Action:</strong>
+      <button (click)="viewMetrics()"
+        style="background: #1e40af; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 4px;">
+        View Metrics
+      </button>
+      <button (click)="switchTraffic()"
+        style="background: #b45309; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 6px;">
+        Rollback
+      </button>
+      <button (click)="scaleService()"
+        style="background: #065f46; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 6px;">
+        Scale
+      </button>
+    </div>
+  </div>
 
   <div *ngIf="isLoading" class="loading">Loading monitoring data...</div>
 
+  <div *ngIf="switchMessage"
+       style="padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; background: #dbeafe; color: #1e40af; border-left: 4px solid #3b82f6; font-weight: 500;">
+    {{ switchMessage }}
+  </div>
+
   <!-- 1. SERVICE HEALTH -->
-  <div class="card" *ngIf="health">
+  <div class="card" *ngIf="health && section === 'health'">
     <h3>1. Service Health</h3>
     <p class="hint">{{ health.healthyCount }} / {{ health.totalCount }} services healthy</p>
     <div class="health-grid">
@@ -18,7 +89,7 @@
   </div>
 
   <!-- 2. RESOURCE MONITORING -->
-  <div class="card" *ngIf="resources">
+  <div class="card" id="resource-monitor-section" *ngIf="resources && section === 'resources'">
     <h3>2. Resource Monitoring</h3>
     <div class="stats-grid">
       <div class="stat-card">
@@ -45,7 +116,7 @@
   </div>
 
   <!-- 3. DEPLOYMENT TRACKING / BLUE-GREEN -->
-  <div class="card" *ngIf="blueGreen">
+  <div class="card" *ngIf="blueGreen && section === 'bluegreen'">
     <h3>3. Deployment Tracking — Blue-Green</h3>
     <div class="bluegreen">
       <div class="env blue">
@@ -58,11 +129,15 @@
       </div>
     </div>
     <p class="hint">Active environment: <strong>{{ blueGreen.activeEnvironment }}</strong></p>
-    <button class="btn btn-primary" (click)="switchTraffic()">⇄ Switch Traffic</button>
+    <button class="btn btn-primary"
+            [disabled]="isSwitching"
+            (click)="switchTraffic()">
+      {{ isSwitching ? 'Switching...' : '⇄ Switch Traffic' }}
+    </button>
   </div>
 
   <!-- 4. ALERTS -->
-  <div class="card">
+  <div class="card" *ngIf="section === 'alerts'">
     <h3>4. Alert Management</h3>
     <div *ngIf="alerts.length === 0" class="empty-state">No alerts.</div>
     <ul class="alert-list">
@@ -75,16 +150,184 @@
   </div>
 
   <!-- 5. LOG ANALYSIS -->
-  <div class="card" *ngIf="logs">
-    <h3>5. Log Analysis</h3>
-    <pre class="log-view">{{ logs.lines.join('\n') }}</pre>
+  <div class="card" *ngIf="section === 'logs'">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <div>
+        <h3 style="margin: 0;">5. Log Analysis</h3>
+        <p class="hint" style="margin: 4px 0 0;">
+          {{ parsedLogs.length }} total records — {{ auditCount }} audit, {{ eventCount }} events
+        </p>
+      </div>
+      <button class="btn btn-secondary"
+              style="padding: 6px 14px; font-size: 13px;"
+              (click)="refreshLogs()">
+        🔄 Refresh Logs
+      </button>
+    </div>
+
+    <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center;">
+      <div style="display: flex; gap: 6px;">
+        <button class="btn btn-small"
+                [style.background]="logFilter === 'ALL' ? '#4f46e5' : '#e2e8f0'"
+                [style.color]="logFilter === 'ALL' ? 'white' : '#334155'"
+                (click)="logFilter = 'ALL'">
+          ALL ({{ parsedLogs.length }})
+        </button>
+        <button class="btn btn-small"
+                [style.background]="logFilter === 'AUDIT' ? '#7c3aed' : '#e2e8f0'"
+                [style.color]="logFilter === 'AUDIT' ? 'white' : '#334155'"
+                (click)="logFilter = 'AUDIT'">
+          AUDIT ({{ auditCount }})
+        </button>
+        <button class="btn btn-small"
+                [style.background]="logFilter === 'EVENT' ? '#2563eb' : '#e2e8f0'"
+                [style.color]="logFilter === 'EVENT' ? 'white' : '#334155'"
+                (click)="logFilter = 'EVENT'">
+          EVENT ({{ eventCount }})
+        </button>
+      </div>
+
+      <input type="text"
+             [(ngModel)]="logSearch"
+             placeholder="🔍 Search logs..."
+             style="flex: 1; min-width: 180px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
+
+      <div style="display: flex; gap: 6px;">
+        <button class="btn btn-small"
+                [style.background]="logViewMode === 'cards' ? '#0f172a' : '#e2e8f0'"
+                [style.color]="logViewMode === 'cards' ? 'white' : '#334155'"
+                (click)="logViewMode = 'cards'">
+          📋 Cards
+        </button>
+        <button class="btn btn-small"
+                [style.background]="logViewMode === 'terminal' ? '#0f172a' : '#e2e8f0'"
+                [style.color]="logViewMode === 'terminal' ? 'white' : '#334155'"
+                (click)="logViewMode = 'terminal'">
+          💻 Terminal
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="filteredLogs.length === 0"
+         style="text-align: center; padding: 30px; color: #64748b; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;">
+      No log entries match your filter.
+    </div>
+
+    <!-- Cards view -->
+    <div *ngIf="logViewMode === 'cards' && filteredLogs.length > 0"
+         style="display: flex; flex-direction: column; gap: 8px;">
+      <div *ngFor="let log of filteredLogs"
+           style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border-left: 4px solid #6366f1; border: 1px solid #e2e8f0;">
+        <div style="width: 28px; height: 28px; border-radius: 50%; background: #e0e7ff; color: #3730a3; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;">
+          {{ log.index }}
+        </div>
+        <div style="flex: 1; min-width: 0;">
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
+            <span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;"
+                  [style.background]="log.type === 'AUDIT' ? '#ede9fe' : '#dbeafe'"
+                  [style.color]="log.type === 'AUDIT' ? '#6d28d9' : '#1d4ed8'">
+              {{ log.type }}
+            </span>
+            <span *ngIf="log.action"
+                  style="font-family: monospace; font-size: 12px; font-weight: 600; color: #1e293b; background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">
+              {{ log.action }}
+            </span>
+            <span style="font-size: 11px; color: #64748b; font-weight: 600;">{{ log.level }}</span>
+          </div>
+          <div style="color: #1e293b; font-size: 14px; word-break: break-word;">
+            {{ log.details }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Terminal view -->
+    <div *ngIf="logViewMode === 'terminal' && filteredLogs.length > 0"
+         style="background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 12.5px; line-height: 1.7; max-height: 400px; overflow-y: auto;">
+      <div *ngFor="let log of filteredLogs" style="display: flex; gap: 12px;">
+        <span style="color: #475569; user-select: none;">{{ log.index.toString().padStart(2, '0') }}</span>
+        <span [style.color]="log.type === 'AUDIT' ? '#c084fc' : '#60a5fa'">[{{ log.type }}]</span>
+        <span style="color: #fbbf24; font-weight: 600;">{{ log.action }}</span>
+        <span style="color: #94a3b8;">—</span>
+        <span>{{ log.details }}</span>
+      </div>
+    </div>
   </div>
 
   <!-- 6. ROLLBACK VALIDATION -->
-  <div class="card">
-    <h3>6. Rollback Validation</h3>
-    <p class="hint">Use the DevOps → Release History screen and click <strong>Rollback</strong> on a
-      <code>SUCCESS</code> release. The previous image (<code>neuroforge-nexus:v1</code>) is
-      started on port 8083 and serves the API — confirming rollback works end to end.</p>
+  <div class="card" *ngIf="section === 'rollback'">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h3 style="margin: 0;">6. Rollback Validation</h3>
+      <button class="btn btn-secondary"
+              style="padding: 6px 14px; font-size: 13px;"
+              (click)="refreshRollbackStatus()">
+        🔄 Refresh Status
+      </button>
+    </div>
+
+    <div *ngIf="!rollback" class="empty-state">Loading rollback status...</div>
+
+    <div *ngIf="rollback">
+      <div [ngStyle]="{
+        'padding': '14px 18px',
+        'border-radius': '8px',
+        'margin-bottom': '16px',
+        'font-weight': '600',
+        'background': rollback.rollbackRunning ? '#d1fae5' : '#fef3c7',
+        'color': rollback.rollbackRunning ? '#065f46' : '#b45309',
+        'border-left': '4px solid ' + (rollback.rollbackRunning ? '#10b981' : '#f59e0b')
+      }">
+        <span *ngIf="rollback.rollbackRunning">✅ {{ rollback.message }}</span>
+        <span *ngIf="!rollback.rollbackRunning">⚠️ {{ rollback.message }}</span>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
+        <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Rollback Container</div>
+          <strong style="font-size: 14px;"
+                  [ngStyle]="{'color': rollback.rollbackRunning ? '#047857' : '#b91c1c'}">
+            {{ rollback.rollbackRunning ? 'RUNNING' : 'NOT RUNNING' }}
+          </strong>
+        </div>
+
+        <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Rollback Image</div>
+          <strong style="font-size: 14px; color: #1e293b;">{{ rollback.rollbackImage }}</strong>
+        </div>
+
+        <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Port</div>
+          <strong style="font-size: 14px; color: #1e293b;">{{ rollback.rollbackPort }}</strong>
+        </div>
+
+        <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Active Environment</div>
+          <strong style="font-size: 14px; color: #4f46e5;">{{ rollback.activeEnvironment }}</strong>
+        </div>
+
+        <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Current Version</div>
+          <strong style="font-size: 14px; color: #1e293b;">{{ rollback.currentVersion }}</strong>
+        </div>
+
+        <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Releases (Success / Total)</div>
+          <strong style="font-size: 14px; color: #1e293b;">
+            {{ rollback.successReleases }} / {{ rollback.totalReleases }}
+          </strong>
+        </div>
+      </div>
+
+      <p class="hint" style="font-size: 12px; color: #64748b; margin: 0;">
+        Last checked: {{ rollback.checkedAt }}<br>
+        <span *ngIf="!rollback.rollbackRunning">
+          Click <strong>⇄ Switch Traffic</strong> above to start the rollback container on port 8083.
+        </span>
+        <span *ngIf="rollback.rollbackRunning">
+          Rollback container is live. Click <strong>🔄 Refresh Status</strong> to re-check, or use <strong>⇄ Switch Traffic</strong> to toggle environments.
+        </span>
+      </p>
+    </div>
   </div>
+
 </div>

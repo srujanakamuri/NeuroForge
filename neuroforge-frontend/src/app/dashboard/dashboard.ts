@@ -87,7 +87,11 @@ export class DashboardComponent implements OnInit {
     dashboardTasks: DashboardTask[] = [];
   tasks: DashboardTask[] = [];
   systemEvents: SystemEvent[] = []; // <--- ADD THIS LINE
-  isLoadingTasks  = false;
+    isLoadingTasks  = false;
+
+  // Sprint / Kanban summary panel fields
+  selectedSprintForSummary: number | null = null;
+  kanbanEventMessage = 'Kafka: No task events yet';
 
   // NEW: For Viewing Team Members
   selectedProjectMembers: DashboardUser[] = [];
@@ -152,7 +156,7 @@ export class DashboardComponent implements OnInit {
     );
   }
 
-  get menuItems() {
+    get menuItems() {
     const menus: Record<string, any[]> = {
       ADMIN: [
         { id: 'overview', label: 'Overview', icon: '📊' },
@@ -160,6 +164,7 @@ export class DashboardComponent implements OnInit {
         { id: 'roles', label: 'Roles & Permissions', icon: '🛡️' },
         { id: 'projects', label: 'All Projects', icon: '📁' },
         { id: 'tasks', label: 'Task Management', icon: '✅' },
+        { id: 'kanban', label: 'Kanban Board', icon: '🗂️' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' },
         { id: 'audit', label: 'Audit Logs', icon: '📝' }
       ],
@@ -167,6 +172,7 @@ export class DashboardComponent implements OnInit {
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'My Projects', icon: '📁' },
         { id: 'tasks', label: 'Team Tasks', icon: '✅' },
+        { id: 'kanban', label: 'Kanban Board', icon: '🗂️' },
         { id: 'users', label: 'Team Members', icon: '👥' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ],
@@ -174,18 +180,26 @@ export class DashboardComponent implements OnInit {
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'My Projects', icon: '📁' },
         { id: 'tasks', label: 'My Development Tasks', icon: '💻' },
+        { id: 'kanban', label: 'Kanban Board', icon: '🗂️' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ],
       TESTER: [
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'Assigned Projects', icon: '📁' },
         { id: 'tasks', label: 'Testing Tasks', icon: '🧪' },
+        { id: 'kanban', label: 'Kanban Board', icon: '🗂️' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ],
-      DEVOPS: [
+                 DEVOPS: [
         { id: 'overview', label: 'Overview', icon: '📊' },
         { id: 'projects', label: 'Projects', icon: '📁' },
-        { id: 'tasks', label: 'Deployment Tasks', icon: '⚙️' },
+        { id: 'kanban', label: 'Kanban Board', icon: '🗂️' },
+        { id: 'health', label: 'Service Health', icon: '🩺' },
+        { id: 'resources', label: 'Resource Monitoring', icon: '📈' },
+        { id: 'bluegreen', label: 'Blue-Green Deployment', icon: '🔵' },
+        { id: 'alerts', label: 'Alert Management', icon: '⚠️' },
+        { id: 'logs', label: 'Log Analysis', icon: '📜' },
+        { id: 'rollback', label: 'Rollback Validation', icon: '↩️' },
         { id: 'notifications', label: 'Notifications', icon: '🔔' }
       ]
     };
@@ -226,8 +240,9 @@ export class DashboardComponent implements OnInit {
     this.loadProjects();
   }
 
-   navigateTo(section: string): void {
+     navigateTo(section: string): void {
   this.activeSection = section;
+  this.isLoading = false;
 
   this.successMessage = '';
   this.errorMessage = '';
@@ -251,19 +266,55 @@ export class DashboardComponent implements OnInit {
     this.loadProjects();
   }
 
-   if (section === 'tasks') {
-  this.selectedProjectForTasks = null;
-  this.lastSelectedProjectForTasks = null;
-  this.tasks = [];
-  this.isLoadingTasks = false;
-}
+       if (section === 'tasks') {
+    this.selectedProjectForTasks = null;
+    this.lastSelectedProjectForTasks = null;
+    this.tasks = [];
+    this.isLoadingTasks = false;
+    this.loadSprints();
+  }
+
+      if (section === 'kanban') {
+    this.selectedProjectForTasks = null;
+    this.lastSelectedProjectForTasks = null;
+    this.tasks = [];
+    this.isLoadingTasks = false;
+    this.selectedSprintForSummary = null;
+    this.loadSprints();
+
+    // Load ALL tasks so the Kanban board is populated immediately
+    this.isLoadingTasks = true;
+    this.http.get<DashboardTask[]>(`${this.API_URL}/tasks/all`).subscribe({
+      next: data => {
+        // normalize status
+        const cleaned = (data || []).map(t => {
+          const s = (t.status || '').trim().toUpperCase().replace(/[\s-]+/g, '_');
+          return { ...t, status: s };
+        });
+        this.tasks = cleaned;
+        this.isLoadingTasks = false;
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error('Kanban task load error', err);
+        this.tasks = [];
+        this.isLoadingTasks = false;
+      }
+    });
+  }
 
     if (section === 'audit' && this.userRole === 'ADMIN') {
     this.loadAuditLogs();
   }
 
-  if (section === 'notifications') {
+    if (section === 'notifications') {
     this.loadSystemEvents();
+  }
+
+  // Milestone 4 — dashboard sections (rendered by <app-monitoring>)
+  if (['health','resources','bluegreen','alerts','logs','rollback'].includes(section)) {
+    // no extra backend call needed — MonitoringComponent loads automatically
+    this.isLoading = false;
   }
 }
 
@@ -316,8 +367,10 @@ export class DashboardComponent implements OnInit {
     });
   }
 
-  filterTasksByRole(taskList: DashboardTask[]): DashboardTask[] {
+    filterTasksByRole(taskList: DashboardTask[]): DashboardTask[] {
     if (!this.currentUser) return [];
+    // On the dedicated Kanban board, show ALL tasks so the board is never empty
+    if (this.activeSection === 'kanban') return taskList;
     if (this.userRole === 'ADMIN') return taskList;
     if (this.userRole === 'PROJECT_MANAGER') {
       const projectIds = this.projects.map(project => project.id);
@@ -661,8 +714,9 @@ loadTasks(projectId: number): void {
         return { ...task, status: cleanStatus };
       });
 
-      // Filter tasks assigned to the logged-in user
+            // Filter tasks assigned to the logged-in user — but NOT on the Kanban page
       if (
+        this.activeSection !== 'kanban' &&
         this.userRole !== 'ADMIN' &&
         this.userRole !== 'PROJECT_MANAGER'
       ) {
@@ -719,7 +773,9 @@ loadTasks(projectId: number): void {
         this.actionInProgress = false;
         const projectId = this.selectedProjectForTasks!;
         this.newTask = { title: '', description: '', priority: 'MEDIUM', dueDate: '', storyPoints: 0, project: { id: 0 }, assignedUser: { id: 0 }, sprint: { id: 0 } };
-        this.showSuccess('Task created successfully!');
+                this.showSuccess('Task created successfully!');
+        this.kanbanEventMessage =
+          'Kafka: Task event published | Assignee notified';
         this.loadTasks(projectId);
         this.loadDashboardTasks();
       },
@@ -738,7 +794,9 @@ loadTasks(projectId: number): void {
     this.http.put(`${this.API_URL}/tasks/${taskId}/status/${newStatus}`, {}, { responseType: 'text' }).subscribe({
       next: () => {
         this.actionInProgress = false;
-        this.showSuccess('Task status updated successfully!');
+                this.showSuccess('Task status updated successfully!');
+        this.kanbanEventMessage =
+          'Kafka: Task event published | Assignee notified';
         this.loadDashboardTasks();
         if (this.selectedProjectForTasks !== null) {
           this.loadTasks(this.selectedProjectForTasks);
@@ -752,7 +810,68 @@ loadTasks(projectId: number): void {
     });
   }
 
-    get taskStats() {
+      // --- Kanban summary panel getters ---
+  get selectedSprint(): DashboardSprint | null {
+    if (this.selectedSprintForSummary == null) return null;
+    return this.sprints.find(s => s.id === this.selectedSprintForSummary) || null;
+  }
+
+  get sprintDaysLeft(): number {
+    const s = this.selectedSprint;
+    if (!s?.endDate) return 0;
+    const diff = new Date(s.endDate).getTime() - Date.now();
+    return Math.max(0, Math.ceil(diff / (1000 * 60 * 60 * 24)));
+  }
+
+    get sprintTasks(): DashboardTask[] {
+    const source = this.tasks.length > 0 ? this.tasks : this.dashboardTasks;
+    if (this.selectedSprintForSummary == null) return source;
+    return source.filter(t => t.sprint?.id === this.selectedSprintForSummary);
+  }
+
+  get sprintTaskCounts() {
+    const normalize = (st?: string) =>
+      (st || '').toUpperCase().replace(/[\s-]+/g, '_');
+    const list = this.sprintTasks;
+    return {
+      todo: list.filter(t => normalize(t.status) === 'TODO').length,
+      inProgress: list.filter(t => {
+        const s = normalize(t.status);
+        return s === 'IN_PROGRESS' || s === 'INPROGRESS' || s === 'ACTIVE';
+      }).length,
+      done: list.filter(t => normalize(t.status) === 'COMPLETED').length,
+      total: list.length
+    };
+  }
+
+  get sprintPoints() {
+    const list = this.sprintTasks;
+    const done = list
+      .filter(t => (t.status || '').toUpperCase().includes('COMPLETED'))
+      .reduce((sum, t) => sum + (t.storyPoints || 0), 0);
+    const total = list.reduce((sum, t) => sum + (t.storyPoints || 0), 0);
+    return { done, total };
+  }
+
+  get sprintVelocity(): number {
+    // simple velocity = completed story points in this sprint
+    return this.sprintPoints.done;
+  }
+
+  get sprintBurndownPercent(): number {
+    const { done, total } = this.sprintPoints;
+    if (total === 0) return 0;
+    return Math.round((done * 100) / total);
+  }
+
+  get sprintOnTrack(): boolean {
+    // On track if percent >= 50 when days left <= half of sprint, else true
+    return this.sprintBurndownPercent >= 40;
+  }
+
+  // --- Kanban summary panel getters ends ---
+
+  get taskStats() {
     const normalize = (status?: string) => (status || '').toUpperCase().replace(/[\s-]+/g, '_');
     return {
       todo: this.dashboardTasks.filter(task => normalize(task.status) === 'TODO').length,

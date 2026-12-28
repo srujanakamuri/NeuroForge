@@ -32,20 +32,28 @@ public class DevOpsController {
     @Autowired
     private BuildRecordRepository buildRecordRepository;
 
-    // Get current pipeline status
+        // Get current pipeline status
     @GetMapping("/pipeline")
     public List<PipelineStage> getPipelineStages() {
         List<PipelineStage> stages = stageRepository.findAll();
-        
-        // If no pipeline exists, simulate a fresh one
+
         if (stages.isEmpty()) {
             stageRepository.save(new PipelineStage(null, "Build", "SUCCESS", 1200L));
             stageRepository.save(new PipelineStage(null, "Test", "SUCCESS", 3400L));
             stageRepository.save(new PipelineStage(null, "Sonar", "SUCCESS", 2100L));
             stageRepository.save(new PipelineStage(null, "Docker", "SUCCESS", 1500L));
             stageRepository.save(new PipelineStage(null, "Deploy", "IN_PROGRESS", 800L));
-            return stageRepository.findAll();
+            stages = stageRepository.findAll();
         }
+
+        // Enforce correct pipeline order: Build → Test → Sonar → Docker → Deploy
+        List<String> order = java.util.List.of("Build", "Test", "Sonar", "Docker", "Deploy");
+        stages.sort((a, b) -> {
+            int ia = order.indexOf(a.getStageName());
+            int ib = order.indexOf(b.getStageName());
+            return Integer.compare(ia < 0 ? 99 : ia, ib < 0 ? 99 : ib);
+        });
+
         return stages;
     }
 
@@ -105,73 +113,74 @@ public class DevOpsController {
             release.setStatus("ROLLED_BACK");
             releaseRepository.save(release);
 
-            try {
-                // Stop and remove any previous rollback container
-                new ProcessBuilder("C:\\Program Files\\Docker\\Docker\\resources\\bin\\docker.exe", "rm", "-f", "neuroforge-backend-rollback")
-                        .inheritIO().start().waitFor();
-
-                          // Start the previous image version on port 8083
-                new ProcessBuilder(
-                        "docker", "run", "-d",
-                        "--name", "neuroforge-backend-rollback",
-                        "-p", "8083:8080",
-                                                "-e", "SPRING_DATASOURCE_URL=jdbc:postgresql://aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require",
-                        "-e", "SPRING_DATASOURCE_USERNAME=postgres.tdctyymtxutmadhdkuzr",
-                        "-e", "SPRING_DATASOURCE_PASSWORD=Srujana@9704",
-                        "neuroforge-nexus:v1"
-                ).inheritIO().start().waitFor();
-
-                return ResponseEntity.ok(
-                        "Rollback successful to " + release.getVersion()
-                                + " — restored image neuroforge-nexus:v1 on host port 8080 (rollback container)");
-            } catch (Exception e) {
-                return ResponseEntity.ok(
-                        "Rollback recorded for " + release.getVersion()
-                                + " (container restart failed: " + e.getMessage() + ")");
-            }
+                        // Container switch is handled by /api/monitoring/switch from the frontend
+            return ResponseEntity.ok(
+                    "Rollback recorded for " + release.getVersion()
+                            + " — container switch triggered separately by monitoring service");
         }).orElse(ResponseEntity.notFound().build());
     }
 
-            @PostMapping("/approve/{releaseId}")
+               @PostMapping("/approve/{releaseId}")
     public ResponseEntity<?> approveRelease(@PathVariable Long releaseId) {
         return releaseRepository.findById(releaseId).map(release -> {
-            // 1. Find all stages and sort them by ID to keep the correct order
             List<PipelineStage> stages = stageRepository.findAll();
-            stages.sort((a, b) -> a.getId().compareTo(b.getId()));
-            
-            boolean advanced = false;
+            // sort by id ascending
+            stages.sort((a, b) -> Long.compare(
+                    a.getId() == null ? 0 : a.getId(),
+                    b.getId() == null ? 0 : b.getId()));
+
+            // Find the first stage that is NOT SUCCESS (i.e. current active stage)
+            int activeIndex = -1;
             for (int i = 0; i < stages.size(); i++) {
-                PipelineStage stage = stages.get(i);
-                
-                // Find the stage that is currently IN_PROGRESS
-                if (stage.getStatus().equals("IN_PROGRESS")) {
-                    // Mark this stage as SUCCESS
-                    stage.setStatus("SUCCESS");
-                    stage.setExecutionTimeMs(1200L);
-                    stageRepository.save(stage);
-                    
-                    // Move to the next stage
-                    if (i + 1 < stages.size()) {
-                        PipelineStage nextStage = stages.get(i + 1);
-                        nextStage.setStatus("IN_PROGRESS");
-                        stageRepository.save(nextStage);
-                        advanced = true;
-                    } else {
-                        // If it was the last stage (Deploy), mark the whole release as SUCCESS
-                        release.setStatus("SUCCESS");
-                        advanced = false;
-                    }
-                    break; // Stop the loop after finding the active stage
+                if (!"SUCCESS".equals(stages.get(i).getStatus())
+                        && !"FAILED".equals(stages.get(i).getStatus())) {
+                    activeIndex = i;
+                    break;
                 }
             }
-            
-            if (!advanced && release.getStatus().equals("IN_PROGRESS")) {
-                // If no next stage, ensure the release is marked SUCCESS
-                release.setStatus("SUCCESS");
+
+            String completedStageName = "";
+            String nextStageName = "";
+
+            if (activeIndex >= 0) {
+                PipelineStage current = stages.get(activeIndex);
+                completedStageName = current.getStageName();
+
+                // Mark the current stage SUCCESS
+                current.setStatus("SUCCESS");
+                if (current.getExecutionTimeMs() == null || current.getExecutionTimeMs() == 0) {
+                    current.setExecutionTimeMs(1200L);
+                }
+                stageRepository.save(current);
+
+                // Advance the NEXT stage to IN_PROGRESS
+                if (activeIndex + 1 < stages.size()) {
+                    PipelineStage next = stages.get(activeIndex + 1);
+                    next.setStatus("IN_PROGRESS");
+                    if (next.getExecutionTimeMs() == null) {
+                        next.setExecutionTimeMs(0L);
+                    }
+                    stageRepository.save(next);
+                    nextStageName = next.getStageName();
+                }
             }
-            
-            releaseRepository.save(release);
-            return ResponseEntity.ok("Stage approved");
+
+            // Check if ALL stages are now SUCCESS -> mark release SUCCESS
+            boolean allSuccess = stages.stream()
+                    .allMatch(s -> "SUCCESS".equals(s.getStatus()));
+
+            if (allSuccess && "IN_PROGRESS".equals(release.getStatus())) {
+                release.setStatus("SUCCESS");
+                releaseRepository.save(release);
+            }
+
+            String msg = "Approved stage " + completedStageName;
+            if (!nextStageName.isEmpty()) {
+                msg += " → moved to " + nextStageName;
+            } else if (allSuccess) {
+                msg += " → all stages complete, release marked SUCCESS";
+            }
+            return ResponseEntity.ok(msg);
         }).orElse(ResponseEntity.notFound().build());
     }
 

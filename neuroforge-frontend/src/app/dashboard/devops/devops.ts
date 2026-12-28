@@ -40,13 +40,21 @@ interface BuildRecord {
   styleUrls: ['./devops.css']
 })
 export class DevopsComponent implements OnInit {
-  
+
   private readonly API_URL = '/api/devops';
-    pipelineStages: PipelineStage[] = [];
+  private readonly MONITORING_URL = '/api/monitoring';
+
+  pipelineStages: PipelineStage[] = [];
   releaseHistory: ReleaseHistory[] = [];
   buildHistory: BuildRecord[] = [];
   metrics: Metrics | null = null;
   isLoading = true;
+
+  // Rollback status message (inline banner instead of alert)
+  actionMessage = '';
+  actionError = '';
+  isRollingBack = false;
+
   constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
@@ -54,33 +62,20 @@ export class DevopsComponent implements OnInit {
   }
 
   loadData(): void {
-        this.isLoading = true;
+    this.isLoading = true;
 
     this.http.get<Metrics>(`${this.API_URL}/metrics`).subscribe({
-      next: (data) => {
-        this.metrics = data;
-        this.cdr.detectChanges();
-      },
+      next: (data) => { this.metrics = data; this.cdr.detectChanges(); },
       error: (err) => console.error('Error loading metrics', err)
     });
 
     this.http.get<PipelineStage[]>(`${this.API_URL}/pipeline`).subscribe({
-      next: (data) => {
-        this.pipelineStages = data || [];
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Error loading pipeline', err);
-        this.pipelineStages = [];
-        this.cdr.detectChanges();
-      }
+      next: (data) => { this.pipelineStages = data || []; this.cdr.detectChanges(); },
+      error: (err) => { console.error('Error loading pipeline', err); this.pipelineStages = []; this.cdr.detectChanges(); }
     });
 
-        this.http.get<BuildRecord[]>(`${this.API_URL}/builds`).subscribe({
-      next: (data) => {
-        this.buildHistory = data || [];
-        this.cdr.detectChanges();
-      },
+    this.http.get<BuildRecord[]>(`${this.API_URL}/builds`).subscribe({
+      next: (data) => { this.buildHistory = data || []; this.cdr.detectChanges(); },
       error: (err) => console.error('Error loading builds', err)
     });
 
@@ -99,15 +94,38 @@ export class DevopsComponent implements OnInit {
     });
   }
 
-      rollback(releaseId: number): void {
+  // Rollback: first call /api/devops/rollback/{id}, then trigger blue-green switch
+  rollback(releaseId: number): void {
     if (!confirm('Are you sure you want to rollback to this version?')) return;
-    
+
+    this.isRollingBack = true;
+    this.actionMessage = '';
+    this.actionError = '';
+
     this.http.post(`${this.API_URL}/rollback/${releaseId}`, {}, { responseType: 'text' }).subscribe({
       next: () => {
-        alert('Rollback successful!');
-        this.loadData();
+        // Also switch the blue-green container so Monitoring section shows the rolled-back image
+        this.http.post<any>(`${this.MONITORING_URL}/switch`, {}).subscribe({
+          next: (res) => {
+            this.isRollingBack = false;
+            this.actionMessage = 'Rollback successful! ' + (res?.message || '');
+            this.loadData();
+            setTimeout(() => this.actionMessage = '', 6000);
+          },
+          error: (err) => {
+            this.isRollingBack = false;
+            this.actionMessage = 'Release rolled back, but container switch failed.';
+            this.actionError = err?.error?.message || err?.message || '';
+            this.loadData();
+            setTimeout(() => { this.actionMessage = ''; this.actionError = ''; }, 8000);
+          }
+        });
       },
-      error: (err) => alert('Rollback failed')
+      error: (err) => {
+        this.isRollingBack = false;
+        this.actionError = 'Rollback failed: ' + (err?.error?.message || err?.message || 'unknown error');
+        setTimeout(() => this.actionError = '', 6000);
+      }
     });
   }
 
@@ -116,22 +134,30 @@ export class DevopsComponent implements OnInit {
 
     this.http.post(`${this.API_URL}/approve/${releaseId}`, {}, { responseType: 'text' }).subscribe({
       next: () => {
-        alert('Deployment Approved Successfully!');
+        this.actionMessage = 'Deployment Approved Successfully!';
         this.loadData();
+        setTimeout(() => this.actionMessage = '', 5000);
       },
-      error: (err) => alert('Failed to approve release')
+      error: (err) => {
+        this.actionError = 'Failed to approve release';
+        setTimeout(() => this.actionError = '', 5000);
+      }
     });
   }
 
-   failRelease(releaseId: number): void {
+  failRelease(releaseId: number): void {
     if (!confirm('Are you sure you want to simulate a build failure?')) return;
 
     this.http.post(`${this.API_URL}/fail/${releaseId}`, {}, { responseType: 'text' }).subscribe({
       next: () => {
-        alert('Deployment Failed!');
+        this.actionMessage = 'Deployment Failed!';
         this.loadData();
+        setTimeout(() => this.actionMessage = '', 5000);
       },
-      error: (err) => alert('Failed to simulate failure')
+      error: (err) => {
+        this.actionError = 'Failed to simulate failure';
+        setTimeout(() => this.actionError = '', 5000);
+      }
     });
   }
 
@@ -140,12 +166,14 @@ export class DevopsComponent implements OnInit {
 
     this.http.post(`${this.API_URL}/deploy`, {}, { responseType: 'text' }).subscribe({
       next: () => {
-        alert('Deployment pipeline triggered successfully!');
-        this.loadData(); // Reload the pipeline and releases
+        this.actionMessage = 'Deployment pipeline triggered successfully!';
+        this.loadData();
+        setTimeout(() => this.actionMessage = '', 5000);
       },
       error: (err) => {
         console.error('Deploy error:', err);
-        alert('Failed to trigger deployment.');
+        this.actionError = 'Failed to trigger deployment.';
+        setTimeout(() => this.actionError = '', 5000);
       }
     });
   }
