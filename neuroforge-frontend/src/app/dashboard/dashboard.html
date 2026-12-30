@@ -139,19 +139,39 @@
             <button class="btn btn-secondary" (click)="navigateTo('roles')">Manage Roles</button>
           </div>
         </div>
-        <div class="card">
+                <div class="card">
           <h3>Platform Task Summary</h3>
-          <div class="progress-item">
-            <div class="progress-label"><span>To Do</span><strong>{{ taskStats.todo }}</strong></div>
-            <div class="progress-track"><div class="progress-fill todo-fill" [style.width.%]="dashboardTasks.length ? taskStats.todo / dashboardTasks.length * 100 : 0"></div></div>
-          </div>
-          <div class="progress-item">
-            <div class="progress-label"><span>In Progress</span><strong>{{ taskStats.inProgress }}</strong></div>
-            <div class="progress-track"><div class="progress-fill progress-fill-orange" [style.width.%]="dashboardTasks.length ? taskStats.inProgress / dashboardTasks.length * 100 : 0"></div></div>
-          </div>
-          <div class="progress-item">
-            <div class="progress-label"><span>Completed</span><strong>{{ taskStats.completed }}</strong></div>
-            <div class="progress-track"><div class="progress-fill completed-fill" [style.width.%]="dashboardTasks.length ? taskStats.completed / dashboardTasks.length * 100 : 0"></div></div>
+          <div style="display: flex; align-items: center; gap: 24px;">
+
+            <svg width="140" height="140" viewBox="0 0 42 42" style="flex-shrink: 0;">
+              <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="6"></circle>
+              <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#f59e0b" stroke-width="6"
+                      [attr.stroke-dasharray]="(dashboardTasks.length ? taskStats.todo / dashboardTasks.length * 100 : 0) + ' ' + (100 - (dashboardTasks.length ? taskStats.todo / dashboardTasks.length * 100 : 0))"
+                      stroke-dashoffset="25"></circle>
+              <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#3b82f6" stroke-width="6"
+                      [attr.stroke-dasharray]="(dashboardTasks.length ? taskStats.inProgress / dashboardTasks.length * 100 : 0) + ' ' + (100 - (dashboardTasks.length ? taskStats.inProgress / dashboardTasks.length * 100 : 0))"
+                      [attr.stroke-dashoffset]="25 - (dashboardTasks.length ? taskStats.todo / dashboardTasks.length * 100 : 0)"></circle>
+              <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#10b981" stroke-width="6"
+                      [attr.stroke-dasharray]="(dashboardTasks.length ? taskStats.completed / dashboardTasks.length * 100 : 0) + ' ' + (100 - (dashboardTasks.length ? taskStats.completed / dashboardTasks.length * 100 : 0))"
+                      [attr.stroke-dashoffset]="25 - (dashboardTasks.length ? (taskStats.todo + taskStats.inProgress) / dashboardTasks.length * 100 : 0)"></circle>
+              <text x="21" y="21" text-anchor="middle" dy="0.35em" font-size="6" font-weight="700" fill="#1e293b">{{ dashboardTasks.length }}</text>
+              <text x="21" y="27" text-anchor="middle" dy="0.35em" font-size="2.6" fill="#64748b">tasks</text>
+            </svg>
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 14px;">
+                <span style="width: 12px; height: 12px; background: #f59e0b; border-radius: 3px;"></span>
+                <strong>To Do</strong> — {{ taskStats.todo }}
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 14px;">
+                <span style="width: 12px; height: 12px; background: #3b82f6; border-radius: 3px;"></span>
+                <strong>In Progress</strong> — {{ taskStats.inProgress }}
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 14px;">
+                <span style="width: 12px; height: 12px; background: #10b981; border-radius: 3px;"></span>
+                <strong>Completed</strong> — {{ taskStats.completed }}
+              </div>
+            </div>
           </div>
         </div>
       </div>
@@ -311,10 +331,9 @@
           <p>Pending approval</p>
         </div>
       </div>
-
-            <!-- DEVOPS COMPONENT (PIPELINE & RELEASES) -->
+                       <!-- DEVOPS COMPONENT (PIPELINE & RELEASES) -->
       <div class="card" style="padding: 0; overflow: hidden; border: none; background: transparent; box-shadow: none;">
-        <app-devops></app-devops>
+        <app-devops (navigateToRollback)="navigateTo('rollback')"></app-devops>
       </div>
     </section>
 

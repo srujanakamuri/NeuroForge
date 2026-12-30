@@ -1,73 +1,5 @@
 <div class="monitoring-container">
 
-  <h2>Release &amp; Monitoring Dashboard</h2>
-
-  <!-- DevOps Observability Summary Card (Overview only) -->
-  <div class="card"
-       *ngIf="!section && health && resources && blueGreen && logs"
-       style="background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 20px; margin-bottom: 20px; font-family: 'Courier New', monospace; font-size: 13px; line-height: 1.7;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-      <h3 style="margin: 0; color: #fff; font-family: inherit; letter-spacing: 0.5px;">
-        Release Service — DevOps Monitoring
-      </h3>
-      <span style="font-size: 11px; color: #94a3b8;">Milestone 4</span>
-    </div>
-
-    <div style="margin-bottom: 6px;">
-      <span style="color: #93c5fd;">Release:</span>
-      <strong style="color: #10b981;">{{ summaryRelease }}</strong>
-      <span style="color: #64748b;"> | </span>
-      {{ summaryReleaseDate }}
-      <span style="color: #64748b;"> | </span>
-      Status: <strong style="color: #10b981;">{{ summaryStatus }}</strong>
-    </div>
-
-    <div style="margin-bottom: 6px;">
-      <span style="color: #93c5fd;">Services:</span>
-      <strong style="color: #10b981;">{{ totalHealthy }} healthy</strong>
-      <span style="color: #64748b;"> | </span>
-      CPU: {{ resources.cpuPercent }}%
-      <span style="color: #64748b;"> | </span>
-      Memory: {{ resources.memoryPercent }}%
-    </div>
-
-    <div style="margin-bottom: 6px;">
-      <span style="color: #93c5fd;">Monitoring:</span>
-      {{ summaryPrometheus }}
-    </div>
-
-    <div style="margin-bottom: 6px;">
-      <span style="color: #93c5fd;">Alert:</span>
-      <span style="color: #fbbf24;">{{ summaryAlertText }}</span>
-    </div>
-
-    <div style="margin-bottom: 6px;">
-      <span style="color: #93c5fd;">Logs:</span>
-      AUDIT + EVENT | {{ summaryLogCount }} records | 0 critical | traced
-    </div>
-
-    <div style="margin-bottom: 12px;">
-      <span style="color: #93c5fd;">Deployment:</span>
-      {{ summaryDeployment }}
-    </div>
-
-    <div style="color: #93c5fd; font-size: 12px;">
-      <strong>Action:</strong>
-      <button (click)="viewMetrics()"
-        style="background: #1e40af; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 4px;">
-        View Metrics
-      </button>
-      <button (click)="switchTraffic()"
-        style="background: #b45309; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 6px;">
-        Rollback
-      </button>
-      <button (click)="scaleService()"
-        style="background: #065f46; color: white; border: none; padding: 4px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; margin-left: 6px;">
-        Scale
-      </button>
-    </div>
-  </div>
-
   <div *ngIf="isLoading" class="loading">Loading monitoring data...</div>
 
   <div *ngIf="switchMessage"
@@ -75,49 +7,182 @@
     {{ switchMessage }}
   </div>
 
-  <!-- 1. SERVICE HEALTH -->
+
+      <!-- 1. SERVICE HEALTH — REALTIME -->
   <div class="card" *ngIf="health && section === 'health'">
-    <h3>1. Service Health</h3>
-    <p class="hint">{{ health.healthyCount }} / {{ health.totalCount }} services healthy</p>
-    <div class="health-grid">
-      <div class="health-box" *ngFor="let item of getServices(health)">
-        <span class="dot" [ngClass]="item.status === 'UP' ? 'up' : 'down'"></span>
-        <strong>{{ item.name }}</strong>
-        <span class="status-text">{{ item.status }} <span *ngIf="item.port">:{{ item.port }}</span></span>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; flex-wrap: wrap; gap: 12px;">
+      <div>
+        <h3 style="margin: 0;">Service Health</h3>
+        <p class="hint" style="margin: 4px 0 0;">
+          Live status — auto-refresh every 5 seconds
+        </p>
+      </div>
+      <span style="font-size: 12px; color: #64748b;">
+        Last checked: {{ health.checkedAt | date:'mediumTime' }}
+      </span>
+    </div>
+
+    <!-- KPI row -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 20px;">
+      <div style="padding: 14px; border-radius: 10px; background: #ecfdf5; border-left: 4px solid #10b981;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #065f46; letter-spacing: 0.5px;">Healthy</div>
+        <h2 style="margin: 4px 0; font-size: 28px; color: #065f46;">{{ health.healthyCount }}</h2>
+        <p style="margin: 0; font-size: 12px; color: #047857;">of {{ health.totalCount }} services</p>
+      </div>
+      <div style="padding: 14px; border-radius: 10px; background: #fef2f2; border-left: 4px solid #ef4444;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #991b1b; letter-spacing: 0.5px;">Down</div>
+        <h2 style="margin: 4px 0; font-size: 28px; color: #991b1b;">{{ health.totalCount - health.healthyCount }}</h2>
+        <p style="margin: 0; font-size: 12px; color: #991b1b;">services failing</p>
+      </div>
+      <div style="padding: 14px; border-radius: 10px; background: #eff6ff; border-left: 4px solid #3b82f6;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #1e40af; letter-spacing: 0.5px;">Avg Latency</div>
+        <h2 style="margin: 4px 0; font-size: 28px; color: #1e40af;">{{ health.avgLatencyMs || 0 }}ms</h2>
+        <p style="margin: 0; font-size: 12px; color: #1e40af;">response time</p>
+      </div>
+      <div style="padding: 14px; border-radius: 10px; background: #f8fafc; border-left: 4px solid #64748b;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #475569; letter-spacing: 0.5px;">Health %</div>
+                <h2 style="margin: 4px 0; font-size: 28px; color: #1e293b;">
+          {{ healthPercent }}%
+        </h2>
+        <p style="margin: 0; font-size: 12px; color: #64748b;">availability</p>
+      </div>
+    </div>
+
+    <!-- Service cards -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+      <div *ngFor="let item of getServices(health)"
+           [ngStyle]="{
+             'padding': '16px 18px',
+             'border-radius': '10px',
+             'border': '1px solid ' + (item.status === 'UP' ? '#d1fae5' : '#fecaca'),
+             'background': item.status === 'UP' ? '#f0fdf4' : '#fef2f2'
+           }">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <span [ngStyle]="{
+              'width': '12px', 'height': '12px', 'border-radius': '50%',
+              'background': item.status === 'UP' ? '#10b981' : '#ef4444',
+              'display': 'inline-block'
+            }"></span>
+            <strong style="font-size: 15px; text-transform: uppercase; color: #1e293b;">
+              {{ item.name }}
+            </strong>
+          </div>
+          <span [ngStyle]="{
+            'padding': '4px 12px', 'border-radius': '6px',
+            'font-size': '11px', 'font-weight': '700', 'letter-spacing': '0.5px',
+            'background': item.status === 'UP' ? '#10b981' : '#ef4444',
+            'color': 'white'
+          }">
+            {{ item.status }}
+          </span>
+        </div>
+
+        <div style="display: flex; gap: 20px; font-size: 12px; color: #64748b; margin-top: 6px;">
+          <span *ngIf="item.port"><strong>Port:</strong> {{ item.port }}</span>
+          <span *ngIf="!item.port && item.type"><strong>Type:</strong> {{ item.type }}</span>
+          <span><strong>Latency:</strong> {{ item.latencyMs || 0 }} ms</span>
+        </div>
+
+        <div *ngIf="health.history && health.history[item.name]"
+             style="display: flex; gap: 3px; margin-top: 10px;">
+          <span *ngFor="let h of health.history[item.name]"
+                [ngStyle]="{
+                  'width': '8px', 'height': '8px', 'border-radius': '50%',
+                  'background': h === 'UP' ? '#10b981' : '#ef4444'
+                }">
+          </span>
+        </div>
       </div>
     </div>
   </div>
 
-  <!-- 2. RESOURCE MONITORING -->
+  <!-- 2. RESOURCE MONITORING — PROFESSIONAL -->
   <div class="card" id="resource-monitor-section" *ngIf="resources && section === 'resources'">
-    <h3>2. Resource Monitoring</h3>
-    <div class="stats-grid">
-      <div class="stat-card">
-        <div class="stat-top">CPU Usage <span>⚙️</span></div>
-        <h2>{{ resources.cpuPercent }}%</h2>
-        <p>{{ resources.availableProcessors }} processors</p>
+    <h3 style="margin-bottom: 16px;">Resource Monitoring</h3>
+
+    <!-- KPI tiles -->
+    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px;">
+      <div style="padding: 14px; border-radius: 10px; border-left: 4px solid #3b82f6; background: #f8fafc;">
+        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">CPU Usage</div>
+        <h2 style="margin: 4px 0; font-size: 28px;">{{ resources.cpuPercent }}%</h2>
+        <p style="margin: 0; font-size: 12px; color: #64748b;">{{ resources.availableProcessors }} processors</p>
       </div>
-      <div class="stat-card">
-        <div class="stat-top">Memory Usage <span>🧠</span></div>
-        <h2>{{ resources.memoryPercent }}%</h2>
-        <p>{{ resources.memoryUsedMb }} MB / {{ resources.memoryTotalMb }} MB</p>
+      <div [ngStyle]="{
+        'padding': '14px', 'border-radius': '10px', 'background': '#f8fafc',
+        'border-left': '4px solid ' + (resources.memoryPercent > 75 ? '#ef4444' : (resources.memoryPercent > 50 ? '#f59e0b' : '#10b981'))
+      }">
+        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">Memory Usage</div>
+        <h2 style="margin: 4px 0; font-size: 28px;">{{ resources.memoryPercent }}%</h2>
+        <p style="margin: 0; font-size: 12px; color: #64748b;">{{ resources.memoryUsedMb }} MB / {{ resources.memoryTotalMb }} MB</p>
       </div>
-      <div class="stat-card">
-        <div class="stat-top">Uptime <span>⏱️</span></div>
-        <h2>{{ uptime?.uptimePercent }}%</h2>
-        <p>Target 99.99%</p>
+      <div style="padding: 14px; border-radius: 10px; border-left: 4px solid #8b5cf6; background: #f8fafc;">
+        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">Uptime</div>
+        <h2 style="margin: 4px 0; font-size: 28px; color: #059669;">{{ uptime?.uptimePercent }}%</h2>
+        <p style="margin: 0; font-size: 12px; color: #64748b;">Target 99.99%</p>
       </div>
-      <div class="stat-card">
-        <div class="stat-top">MTTR <span>🔧</span></div>
-        <h2>{{ uptime?.mttrMinutes }}m</h2>
-        <p>Target 12 minutes</p>
+      <div style="padding: 14px; border-radius: 10px; border-left: 4px solid #f59e0b; background: #f8fafc;">
+        <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px;">MTTR</div>
+        <h2 style="margin: 4px 0; font-size: 28px;">{{ uptime?.mttrMinutes }}m</h2>
+        <p style="margin: 0; font-size: 12px; color: #64748b;">Target 12 minutes</p>
+      </div>
+    </div>
+
+    <!-- Memory gauge -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 2fr; gap: 20px; align-items: center;">
+
+      <!-- Memory donut gauge -->
+      <div style="text-align: center;">
+        <div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">Memory Gauge</div>
+        <svg width="140" height="140" viewBox="0 0 42 42">
+          <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="5"></circle>
+          <circle cx="21" cy="21" r="15.915" fill="transparent"
+                  [attr.stroke]="resources.memoryPercent > 75 ? '#ef4444' : (resources.memoryPercent > 50 ? '#f59e0b' : '#10b981')"
+                  stroke-width="5"
+                  [attr.stroke-dasharray]="resources.memoryPercent + ' ' + (100 - resources.memoryPercent)"
+                  stroke-dashoffset="25"></circle>
+          <text x="21" y="21" text-anchor="middle" dy="0.35em" font-size="7" font-weight="700" fill="#1e293b">
+            {{ resources.memoryPercent }}%
+          </text>
+          <text x="21" y="26" text-anchor="middle" dy="0.35em" font-size="2.6" fill="#64748b">memory</text>
+        </svg>
+      </div>
+
+      <!-- CPU gauge -->
+      <div style="text-align: center;">
+        <div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">CPU Gauge</div>
+        <svg width="140" height="140" viewBox="0 0 42 42">
+          <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="5"></circle>
+          <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#3b82f6" stroke-width="5"
+                  [attr.stroke-dasharray]="resources.cpuPercent + ' ' + (100 - resources.cpuPercent)"
+                  stroke-dashoffset="25"></circle>
+          <text x="21" y="21" text-anchor="middle" dy="0.35em" font-size="7" font-weight="700" fill="#1e293b">
+            {{ resources.cpuPercent }}%
+          </text>
+          <text x="21" y="26" text-anchor="middle" dy="0.35em" font-size="2.6" fill="#64748b">cpu</text>
+        </svg>
+      </div>
+
+      <!-- Memory trend chart -->
+      <div>
+        <div style="font-size: 12px; color: #64748b; margin-bottom: 8px;">
+          Memory trend — last {{ memoryHistory.length }} samples
+        </div>
+        <svg width="100%" height="140" viewBox="0 0 200 60" preserveAspectRatio="none"
+             style="background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
+          <line x1="0" y1="15" x2="200" y2="15" stroke="#e2e8f0" stroke-width="0.3"></line>
+          <line x1="0" y1="30" x2="200" y2="30" stroke="#e2e8f0" stroke-width="0.3"></line>
+          <line x1="0" y1="45" x2="200" y2="45" stroke="#e2e8f0" stroke-width="0.3"></line>
+          <polyline fill="none" stroke="#8b5cf6" stroke-width="1.5"
+                    [attr.points]="memoryPolyline"></polyline>
+        </svg>
       </div>
     </div>
   </div>
 
-  <!-- 3. DEPLOYMENT TRACKING / BLUE-GREEN -->
+  <!-- 3. BLUE-GREEN -->
   <div class="card" *ngIf="blueGreen && section === 'bluegreen'">
-    <h3>3. Deployment Tracking — Blue-Green</h3>
+    <h3>Deployment Tracking — Blue-Green</h3>
     <div class="bluegreen">
       <div class="env blue">
         <h4>BLUE (previous)</h4>
@@ -129,40 +194,94 @@
       </div>
     </div>
     <p class="hint">Active environment: <strong>{{ blueGreen.activeEnvironment }}</strong></p>
-    <button class="btn btn-primary"
-            [disabled]="isSwitching"
-            (click)="switchTraffic()">
+    <button class="btn btn-primary" [disabled]="isSwitching" (click)="switchTraffic()">
       {{ isSwitching ? 'Switching...' : '⇄ Switch Traffic' }}
     </button>
   </div>
 
-  <!-- 4. ALERTS -->
+  <!-- 4. ALERTS — PROFESSIONAL -->
   <div class="card" *ngIf="section === 'alerts'">
-    <h3>4. Alert Management</h3>
-    <div *ngIf="alerts.length === 0" class="empty-state">No alerts.</div>
-    <ul class="alert-list">
-      <li *ngFor="let a of alerts" [ngClass]="'severity-' + a.severity.toLowerCase()">
-        <span class="sev">{{ a.severity }}</span>
-        <strong>{{ a.component }}</strong>
-        <span>{{ a.message }}</span>
-      </li>
-    </ul>
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px;">
+      <div>
+        <h3 style="margin: 0;">Alert Management</h3>
+        <p class="hint" style="margin: 4px 0 0;">{{ alerts.length }} active alert(s) — real-time monitoring</p>
+      </div>
+      <button class="btn btn-secondary" (click)="loadAll()">🔄 Refresh Alerts</button>
+    </div>
+
+    <!-- KPI row -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; margin-bottom: 20px;">
+      <div style="padding: 16px; border-radius: 10px; background: #fee2e2; border-left: 4px solid #ef4444;">
+        <div style="font-size: 11px; color: #991b1b; text-transform: uppercase; letter-spacing: 0.5px;">Errors</div>
+        <h2 style="margin: 4px 0; font-size: 30px; color: #991b1b;">{{ errorCount }}</h2>
+      </div>
+      <div style="padding: 16px; border-radius: 10px; background: #fef3c7; border-left: 4px solid #f59e0b;">
+        <div style="font-size: 11px; color: #92400e; text-transform: uppercase; letter-spacing: 0.5px;">Warnings</div>
+        <h2 style="margin: 4px 0; font-size: 30px; color: #92400e;">{{ warnCount }}</h2>
+      </div>
+      <div style="padding: 16px; border-radius: 10px; background: #dbeafe; border-left: 4px solid #3b82f6;">
+        <div style="font-size: 11px; color: #1e40af; text-transform: uppercase; letter-spacing: 0.5px;">Info</div>
+        <h2 style="margin: 4px 0; font-size: 30px; color: #1e40af;">{{ infoCount }}</h2>
+      </div>
+      <!-- Donut -->
+      <div style="padding: 8px; border-radius: 10px; background: #f8fafc; display: flex; justify-content: center;">
+        <svg width="100" height="100" viewBox="0 0 42 42">
+          <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="5"></circle>
+          <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#ef4444" stroke-width="5"
+                  [attr.stroke-dasharray]="(alerts.length ? errorCount / alerts.length * 100 : 0) + ' ' + (100 - (alerts.length ? errorCount / alerts.length * 100 : 0))"
+                  stroke-dashoffset="25"></circle>
+          <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#f59e0b" stroke-width="5"
+                  [attr.stroke-dasharray]="(alerts.length ? warnCount / alerts.length * 100 : 0) + ' ' + (100 - (alerts.length ? warnCount / alerts.length * 100 : 0))"
+                  [attr.stroke-dashoffset]="25 - (alerts.length ? errorCount / alerts.length * 100 : 0)"></circle>
+          <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#3b82f6" stroke-width="5"
+                  [attr.stroke-dasharray]="(alerts.length ? infoCount / alerts.length * 100 : 0) + ' ' + (100 - (alerts.length ? infoCount / alerts.length * 100 : 0))"
+                  [attr.stroke-dashoffset]="25 - (alerts.length ? (errorCount + warnCount) / alerts.length * 100 : 0)"></circle>
+          <text x="21" y="21" text-anchor="middle" dy="0.35em" font-size="7" font-weight="700" fill="#1e293b">{{ alerts.length }}</text>
+          <text x="21" y="27" text-anchor="middle" dy="0.35em" font-size="2.6" fill="#64748b">alerts</text>
+        </svg>
+      </div>
+    </div>
+
+    <div *ngIf="alerts.length === 0" class="empty-state">No alerts — all systems operational.</div>
+
+    <div *ngFor="let a of alerts"
+         [ngStyle]="{
+           'padding': '14px 18px',
+           'margin-bottom': '10px',
+           'border-radius': '8px',
+           'border-left': '5px solid ' + (a.severity === 'ERROR' ? '#ef4444' : (a.severity === 'WARN' ? '#f59e0b' : '#3b82f6')),
+           'background': (a.severity === 'ERROR' ? '#fee2e2' : (a.severity === 'WARN' ? '#fef3c7' : '#dbeafe')),
+           'color': (a.severity === 'ERROR' ? '#991b1b' : (a.severity === 'WARN' ? '#92400e' : '#1e40af'))
+         }">
+      <div style="display: flex; justify-content: space-between; margin-bottom: 6px; flex-wrap: wrap; gap: 8px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="padding: 2px 10px; border-radius: 4px; font-size: 11px; font-weight: 700; color: white;"
+                [style.background]="a.severity === 'ERROR' ? '#ef4444' : (a.severity === 'WARN' ? '#f59e0b' : '#3b82f6')">
+            {{ a.severity }}
+          </span>
+          <strong style="font-size: 14px; text-transform: uppercase;">{{ a.component }}</strong>
+        </div>
+        <small style="font-size: 12px; opacity: 0.85;">{{ a.timestamp | date:'short' }}</small>
+      </div>
+      <div style="font-size: 14px; font-weight: 600; margin-bottom: 6px;">{{ a.message }}</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; opacity: 0.9;">
+        <span *ngIf="a.value"><strong>Current:</strong> {{ a.value }}</span>
+        <span *ngIf="a.threshold"><strong>Threshold:</strong> {{ a.threshold }}</span>
+        <span *ngIf="a.action"><strong>Action:</strong> {{ a.action }}</span>
+      </div>
+    </div>
   </div>
 
   <!-- 5. LOG ANALYSIS -->
   <div class="card" *ngIf="section === 'logs'">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
       <div>
-        <h3 style="margin: 0;">5. Log Analysis</h3>
+        <h3 style="margin: 0;">Log Analysis</h3>
         <p class="hint" style="margin: 4px 0 0;">
           {{ parsedLogs.length }} total records — {{ auditCount }} audit, {{ eventCount }} events
         </p>
       </div>
-      <button class="btn btn-secondary"
-              style="padding: 6px 14px; font-size: 13px;"
-              (click)="refreshLogs()">
-        🔄 Refresh Logs
-      </button>
+      <button class="btn btn-secondary" (click)="refreshLogs()">🔄 Refresh Logs</button>
     </div>
 
     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center;">
@@ -170,82 +289,57 @@
         <button class="btn btn-small"
                 [style.background]="logFilter === 'ALL' ? '#4f46e5' : '#e2e8f0'"
                 [style.color]="logFilter === 'ALL' ? 'white' : '#334155'"
-                (click)="logFilter = 'ALL'">
-          ALL ({{ parsedLogs.length }})
-        </button>
+                (click)="logFilter = 'ALL'">ALL ({{ parsedLogs.length }})</button>
         <button class="btn btn-small"
                 [style.background]="logFilter === 'AUDIT' ? '#7c3aed' : '#e2e8f0'"
                 [style.color]="logFilter === 'AUDIT' ? 'white' : '#334155'"
-                (click)="logFilter = 'AUDIT'">
-          AUDIT ({{ auditCount }})
-        </button>
+                (click)="logFilter = 'AUDIT'">AUDIT ({{ auditCount }})</button>
         <button class="btn btn-small"
                 [style.background]="logFilter === 'EVENT' ? '#2563eb' : '#e2e8f0'"
                 [style.color]="logFilter === 'EVENT' ? 'white' : '#334155'"
-                (click)="logFilter = 'EVENT'">
-          EVENT ({{ eventCount }})
-        </button>
+                (click)="logFilter = 'EVENT'">EVENT ({{ eventCount }})</button>
       </div>
 
-      <input type="text"
-             [(ngModel)]="logSearch"
-             placeholder="🔍 Search logs..."
+      <input type="text" [(ngModel)]="logSearch" placeholder="🔍 Search logs..."
              style="flex: 1; min-width: 180px; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
 
       <div style="display: flex; gap: 6px;">
         <button class="btn btn-small"
                 [style.background]="logViewMode === 'cards' ? '#0f172a' : '#e2e8f0'"
                 [style.color]="logViewMode === 'cards' ? 'white' : '#334155'"
-                (click)="logViewMode = 'cards'">
-          📋 Cards
-        </button>
+                (click)="logViewMode = 'cards'">📋 Cards</button>
         <button class="btn btn-small"
                 [style.background]="logViewMode === 'terminal' ? '#0f172a' : '#e2e8f0'"
                 [style.color]="logViewMode === 'terminal' ? 'white' : '#334155'"
-                (click)="logViewMode = 'terminal'">
-          💻 Terminal
-        </button>
+                (click)="logViewMode = 'terminal'">💻 Terminal</button>
       </div>
     </div>
 
-    <div *ngIf="filteredLogs.length === 0"
-         style="text-align: center; padding: 30px; color: #64748b; background: #f8fafc; border-radius: 8px; border: 1px dashed #cbd5e1;">
-      No log entries match your filter.
-    </div>
+    <div *ngIf="filteredLogs.length === 0" class="empty-state">No log entries match your filter.</div>
 
-    <!-- Cards view -->
     <div *ngIf="logViewMode === 'cards' && filteredLogs.length > 0"
          style="display: flex; flex-direction: column; gap: 8px;">
       <div *ngFor="let log of filteredLogs"
            style="display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; background: #f8fafc; border-radius: 8px; border-left: 4px solid #6366f1; border: 1px solid #e2e8f0;">
-        <div style="width: 28px; height: 28px; border-radius: 50%; background: #e0e7ff; color: #3730a3; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0;">
+        <div style="width: 28px; height: 28px; border-radius: 50%; background: #e0e7ff; color: #3730a3; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700;">
           {{ log.index }}
         </div>
-        <div style="flex: 1; min-width: 0;">
+        <div style="flex: 1;">
           <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px; flex-wrap: wrap;">
-            <span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.5px;"
+            <span style="padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700;"
                   [style.background]="log.type === 'AUDIT' ? '#ede9fe' : '#dbeafe'"
-                  [style.color]="log.type === 'AUDIT' ? '#6d28d9' : '#1d4ed8'">
-              {{ log.type }}
-            </span>
-            <span *ngIf="log.action"
-                  style="font-family: monospace; font-size: 12px; font-weight: 600; color: #1e293b; background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">
-              {{ log.action }}
-            </span>
-            <span style="font-size: 11px; color: #64748b; font-weight: 600;">{{ log.level }}</span>
+                  [style.color]="log.type === 'AUDIT' ? '#6d28d9' : '#1d4ed8'">{{ log.type }}</span>
+            <span *ngIf="log.action" style="font-family: monospace; font-size: 12px; font-weight: 600; color: #1e293b; background: #e2e8f0; padding: 2px 6px; border-radius: 4px;">{{ log.action }}</span>
           </div>
-          <div style="color: #1e293b; font-size: 14px; word-break: break-word;">
-            {{ log.details }}
-          </div>
+          <div style="color: #1e293b; font-size: 14px;">{{ log.details }}</div>
         </div>
       </div>
     </div>
 
-    <!-- Terminal view -->
     <div *ngIf="logViewMode === 'terminal' && filteredLogs.length > 0"
          style="background: #0f172a; color: #e2e8f0; padding: 16px; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 12.5px; line-height: 1.7; max-height: 400px; overflow-y: auto;">
       <div *ngFor="let log of filteredLogs" style="display: flex; gap: 12px;">
-        <span style="color: #475569; user-select: none;">{{ log.index.toString().padStart(2, '0') }}</span>
+        <span style="color: #475569;">{{ log.index.toString().padStart(2, '0') }}</span>
         <span [style.color]="log.type === 'AUDIT' ? '#c084fc' : '#60a5fa'">[{{ log.type }}]</span>
         <span style="color: #fbbf24; font-weight: 600;">{{ log.action }}</span>
         <span style="color: #94a3b8;">—</span>
@@ -257,22 +351,15 @@
   <!-- 6. ROLLBACK VALIDATION -->
   <div class="card" *ngIf="section === 'rollback'">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-      <h3 style="margin: 0;">6. Rollback Validation</h3>
-      <button class="btn btn-secondary"
-              style="padding: 6px 14px; font-size: 13px;"
-              (click)="refreshRollbackStatus()">
-        🔄 Refresh Status
-      </button>
+      <h3 style="margin: 0;">Rollback Validation</h3>
+      <button class="btn btn-secondary" (click)="refreshRollbackStatus()">🔄 Refresh Status</button>
     </div>
 
     <div *ngIf="!rollback" class="empty-state">Loading rollback status...</div>
 
     <div *ngIf="rollback">
       <div [ngStyle]="{
-        'padding': '14px 18px',
-        'border-radius': '8px',
-        'margin-bottom': '16px',
-        'font-weight': '600',
+        'padding': '14px 18px', 'border-radius': '8px', 'margin-bottom': '16px', 'font-weight': '600',
         'background': rollback.rollbackRunning ? '#d1fae5' : '#fef3c7',
         'color': rollback.rollbackRunning ? '#065f46' : '#b45309',
         'border-left': '4px solid ' + (rollback.rollbackRunning ? '#10b981' : '#f59e0b')
@@ -283,50 +370,32 @@
 
       <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px;">
         <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Rollback Container</div>
-          <strong style="font-size: 14px;"
-                  [ngStyle]="{'color': rollback.rollbackRunning ? '#047857' : '#b91c1c'}">
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Rollback Container</div>
+          <strong style="font-size: 14px;" [ngStyle]="{'color': rollback.rollbackRunning ? '#047857' : '#b91c1c'}">
             {{ rollback.rollbackRunning ? 'RUNNING' : 'NOT RUNNING' }}
           </strong>
         </div>
-
         <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Rollback Image</div>
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Rollback Image</div>
           <strong style="font-size: 14px; color: #1e293b;">{{ rollback.rollbackImage }}</strong>
         </div>
-
         <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Port</div>
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Port</div>
           <strong style="font-size: 14px; color: #1e293b;">{{ rollback.rollbackPort }}</strong>
         </div>
-
         <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Active Environment</div>
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Active Environment</div>
           <strong style="font-size: 14px; color: #4f46e5;">{{ rollback.activeEnvironment }}</strong>
         </div>
-
         <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Current Version</div>
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Current Version</div>
           <strong style="font-size: 14px; color: #1e293b;">{{ rollback.currentVersion }}</strong>
         </div>
-
         <div style="padding: 12px 14px; background: #f8fafc; border-radius: 8px; border: 1px solid #e2e8f0;">
-          <div style="font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px;">Releases (Success / Total)</div>
-          <strong style="font-size: 14px; color: #1e293b;">
-            {{ rollback.successReleases }} / {{ rollback.totalReleases }}
-          </strong>
+          <div style="font-size: 11px; color: #64748b; text-transform: uppercase;">Releases (Success / Total)</div>
+          <strong style="font-size: 14px; color: #1e293b;">{{ rollback.successReleases }} / {{ rollback.totalReleases }}</strong>
         </div>
       </div>
-
-      <p class="hint" style="font-size: 12px; color: #64748b; margin: 0;">
-        Last checked: {{ rollback.checkedAt }}<br>
-        <span *ngIf="!rollback.rollbackRunning">
-          Click <strong>⇄ Switch Traffic</strong> above to start the rollback container on port 8083.
-        </span>
-        <span *ngIf="rollback.rollbackRunning">
-          Rollback container is live. Click <strong>🔄 Refresh Status</strong> to re-check, or use <strong>⇄ Switch Traffic</strong> to toggle environments.
-        </span>
-      </p>
     </div>
   </div>
 

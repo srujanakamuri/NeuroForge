@@ -1,16 +1,27 @@
 <div class="devops-container">
-  <h2>CI/CD Pipeline Dashboard</h2>
-    <p class="subtitle">Monitor pipeline stages, releases, and deployments.</p>
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+    <div>
+      <h2 style="margin: 0;">CI/CD Pipeline Dashboard</h2>
+      <p class="subtitle" style="margin: 4px 0 0;">Monitor pipeline stages, releases, and deployments</p>
+    </div>
+    <button (click)="triggerDeployment()"
+            style="background: #6366f1; color: white; padding: 10px 20px; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;">
+      ▶ Trigger New Deployment
+    </button>
+  </div>
 
-  <div *ngIf="actionMessage" style="padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; background: #d1fae5; color: #065f46; border-left: 4px solid #10b981; font-weight: 500;">
+  <div *ngIf="actionMessage"
+       style="padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; background: #d1fae5; color: #065f46; border-left: 4px solid #10b981; font-weight: 500;">
     ✅ {{ actionMessage }}
   </div>
-  <div *ngIf="actionError" style="padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; background: #fee2e2; color: #991b1b; border-left: 4px solid #ef4444; font-weight: 500;">
+  <div *ngIf="actionError"
+       style="padding: 12px 16px; margin-bottom: 16px; border-radius: 8px; background: #fee2e2; color: #991b1b; border-left: 4px solid #ef4444; font-weight: 500;">
     ⚠️ {{ actionError }}
   </div>
 
   <div *ngIf="isLoading" class="loading">Loading DevOps Data...</div>
-    <!-- METRIC CARDS -->
+
+  <!-- ============ METRIC CARDS ============ -->
   <div class="stats-grid" *ngIf="metrics">
     <div class="stat-card">
       <div class="stat-top">Daily Builds <span>🏗️</span></div>
@@ -34,30 +45,61 @@
     </div>
   </div>
 
-  <div *ngIf="isLoading" class="loading">Loading DevOps Data...</div>
-
-    <!-- PIPELINE STAGES -->
-  <div class="card">
+    <!-- ============ PIPELINE STAGES — ORIGINAL CARD FLOW ============ -->
+  <div class="card" style="margin-bottom: 20px;">
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-      <h3 style="margin: 0;">Current Pipeline Status</h3>
-      <button (click)="triggerDeployment()" class="btn btn-primary" style="background: #6366f1; color: white; padding: 8px 16px; border: none; border-radius: 6px; cursor: pointer;">
-        ▶ Trigger New Deployment
-      </button>
+      <div>
+        <h3 style="margin: 0;">Current Pipeline Status</h3>
+        <p style="margin: 4px 0 0; font-size: 13px; color: #64748b;">
+          Live stages — colors reflect real status
+        </p>
+      </div>
+      <div style="display: flex; gap: 14px; font-size: 11px;">
+        <span><span style="display: inline-block; width: 9px; height: 9px; background: #10b981; border-radius: 50%;"></span> SUCCESS</span>
+        <span><span style="display: inline-block; width: 9px; height: 9px; background: #3b82f6; border-radius: 50%;"></span> IN_PROGRESS</span>
+        <span><span style="display: inline-block; width: 9px; height: 9px; background: #ef4444; border-radius: 50%;"></span> FAILED</span>
+        <span><span style="display: inline-block; width: 9px; height: 9px; background: #94a3b8; border-radius: 50%;"></span> PENDING</span>
+      </div>
     </div>
-    
-    <div class="pipeline-flow">
+
+    <div class="pipeline-flow" style="display: flex; align-items: center; justify-content: space-between; overflow-x: auto; gap: 6px;">
       <ng-container *ngFor="let stage of pipelineStages; let i = index">
-        <div class="stage-box" [ngClass]="stage.status.toLowerCase()">
-          <h4>{{ stage.stageName }}</h4>
-          <span class="status">{{ stage.status }}</span>
-          <small>{{ stage.executionTimeMs }}ms</small>
+        <div class="stage-box"
+             [ngClass]="stage.status.toLowerCase()"
+             style="min-width: 110px; padding: 14px 12px; border-radius: 10px; text-align: center; border: 2px solid;"
+             [ngStyle]="{
+               'background': stage.status === 'SUCCESS' ? '#ecfdf5' :
+                             (stage.status === 'IN_PROGRESS' ? '#eff6ff' :
+                             (stage.status === 'FAILED' ? '#fef2f2' : '#f8fafc')),
+               'border-color': stage.status === 'SUCCESS' ? '#10b981' :
+                             (stage.status === 'IN_PROGRESS' ? '#3b82f6' :
+                             (stage.status === 'FAILED' ? '#ef4444' : '#cbd5e1'))
+             }">
+          <h4 style="margin: 0; font-size: 13px; font-weight: 700; color: #1e293b;">
+            {{ stage.stageName }}
+          </h4>
+          <span class="status"
+                style="display: block; margin-top: 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.5px;"
+                [ngStyle]="{
+                  'color': stage.status === 'SUCCESS' ? '#065f46' :
+                          (stage.status === 'IN_PROGRESS' ? '#1e40af' :
+                          (stage.status === 'FAILED' ? '#991b1b' : '#475569'))
+                }">
+            {{ stage.status }}
+          </span>
+          <small style="display: block; margin-top: 2px; font-size: 10px; color: #94a3b8;">
+            {{ stage.executionTimeMs || 0 }}ms
+          </small>
         </div>
-        <!-- Arrow between stages -->
-        <div class="arrow" *ngIf="i < pipelineStages.length - 1">➔</div>
+
+        <!-- arrow between stages -->
+        <div *ngIf="i < pipelineStages.length - 1"
+             style="font-size: 20px; color: #94a3b8; flex-shrink: 0;">➔</div>
       </ng-container>
     </div>
   </div>
-       <!-- BUILD TRACKING (real data from database) -->
+
+  <!-- ============ RECENT BUILD HISTORY ============ -->
   <div class="card" style="margin-bottom: 20px;">
     <h3>Recent Build History</h3>
     <div *ngIf="buildHistory.length === 0" class="empty-state">
@@ -78,7 +120,7 @@
           <td><strong>{{ b.buildNumber }}</strong></td>
           <td>{{ b.branch }}</td>
           <td>
-            <span class="badge" 
+            <span class="badge"
                   [ngClass]="{
                     'success': b.status === 'SUCCESS',
                     'failed': b.status === 'FAILED',
@@ -93,9 +135,80 @@
       </tbody>
     </table>
   </div>
-  <!-- RELEASE HISTORY -->
+
+  <!-- ============ RELEASE HISTORY ============ -->
   <div class="card">
     <h3>Release History</h3>
+
+    <!-- 4 summary tiles with real counts -->
+    <div style="display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; margin: 14px 0 20px;">
+      <div style="padding: 14px; border-radius: 8px; background: #ecfdf5; border-left: 4px solid #10b981;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #065f46; letter-spacing: 0.5px;">Success</div>
+        <h2 style="margin: 4px 0; font-size: 26px; color: #065f46;">
+          {{ releaseHistory.filter(r => r.status === 'SUCCESS').length }}
+        </h2>
+      </div>
+      <div style="padding: 14px; border-radius: 8px; background: #fef2f2; border-left: 4px solid #ef4444;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #991b1b; letter-spacing: 0.5px;">Failed</div>
+        <h2 style="margin: 4px 0; font-size: 26px; color: #991b1b;">
+          {{ releaseHistory.filter(r => r.status === 'FAILED' || r.status === 'ABORTED').length }}
+        </h2>
+      </div>
+      <div style="padding: 14px; border-radius: 8px; background: #fffbeb; border-left: 4px solid #f59e0b;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #92400e; letter-spacing: 0.5px;">Rolled Back</div>
+        <h2 style="margin: 4px 0; font-size: 26px; color: #92400e;">
+          {{ releaseHistory.filter(r => r.status === 'ROLLED_BACK').length }}
+        </h2>
+      </div>
+      <div style="padding: 14px; border-radius: 8px; background: #eff6ff; border-left: 4px solid #3b82f6;">
+        <div style="font-size: 11px; text-transform: uppercase; color: #1e40af; letter-spacing: 0.5px;">In Progress</div>
+        <h2 style="margin: 4px 0; font-size: 26px; color: #1e40af;">
+          {{ releaseHistory.filter(r => r.status === 'IN_PROGRESS').length }}
+        </h2>
+      </div>
+    </div>
+
+    <!-- Donut chart -->
+    <div style="display: flex; align-items: center; gap: 30px; margin-bottom: 20px; padding: 16px; background: #f8fafc; border-radius: 10px;">
+      <svg width="140" height="140" viewBox="0 0 42 42" style="flex-shrink: 0;">
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#e2e8f0" stroke-width="6"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#10b981" stroke-width="6"
+                [attr.stroke-dasharray]="(releaseHistory.length ? releaseHistory.filter(r => r.status === 'SUCCESS').length / releaseHistory.length * 100 : 0) + ' ' + (100 - (releaseHistory.length ? releaseHistory.filter(r => r.status === 'SUCCESS').length / releaseHistory.length * 100 : 0))"
+                stroke-dashoffset="25"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#ef4444" stroke-width="6"
+                [attr.stroke-dasharray]="(releaseHistory.length ? (releaseHistory.filter(r => r.status === 'FAILED').length + releaseHistory.filter(r => r.status === 'ABORTED').length) / releaseHistory.length * 100 : 0) + ' ' + (100 - (releaseHistory.length ? (releaseHistory.filter(r => r.status === 'FAILED').length + releaseHistory.filter(r => r.status === 'ABORTED').length) / releaseHistory.length * 100 : 0))"
+                [attr.stroke-dashoffset]="25 - (releaseHistory.length ? releaseHistory.filter(r => r.status === 'SUCCESS').length / releaseHistory.length * 100 : 0)"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#f59e0b" stroke-width="6"
+                [attr.stroke-dasharray]="(releaseHistory.length ? releaseHistory.filter(r => r.status === 'ROLLED_BACK').length / releaseHistory.length * 100 : 0) + ' ' + (100 - (releaseHistory.length ? releaseHistory.filter(r => r.status === 'ROLLED_BACK').length / releaseHistory.length * 100 : 0))"
+                [attr.stroke-dashoffset]="25 - (releaseHistory.length ? (releaseHistory.filter(r => r.status === 'SUCCESS').length + releaseHistory.filter(r => r.status === 'FAILED' || r.status === 'ABORTED').length) / releaseHistory.length * 100 : 0)"></circle>
+        <circle cx="21" cy="21" r="15.915" fill="transparent" stroke="#3b82f6" stroke-width="6"
+                [attr.stroke-dasharray]="(releaseHistory.length ? releaseHistory.filter(r => r.status === 'IN_PROGRESS').length / releaseHistory.length * 100 : 0) + ' ' + (100 - (releaseHistory.length ? releaseHistory.filter(r => r.status === 'IN_PROGRESS').length / releaseHistory.length * 100 : 0))"
+                [attr.stroke-dashoffset]="25 - (releaseHistory.length ? (releaseHistory.filter(r => r.status === 'SUCCESS').length + releaseHistory.filter(r => r.status === 'FAILED' || r.status === 'ABORTED').length + releaseHistory.filter(r => r.status === 'ROLLED_BACK').length) / releaseHistory.length * 100 : 0)"></circle>
+        <text x="21" y="21" text-anchor="middle" dy="0.35em" font-size="7" font-weight="700" fill="#1e293b">{{ releaseHistory.length }}</text>
+        <text x="21" y="26" text-anchor="middle" dy="0.35em" font-size="2.6" fill="#64748b">releases</text>
+      </svg>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="width: 14px; height: 14px; border-radius: 3px; background: #10b981;"></span>
+          <strong>Success</strong> — {{ releaseHistory.filter(r => r.status === 'SUCCESS').length }}
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="width: 14px; height: 14px; border-radius: 3px; background: #ef4444;"></span>
+          <strong>Failed</strong> — {{ releaseHistory.filter(r => r.status === 'FAILED' || r.status === 'ABORTED').length }}
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="width: 14px; height: 14px; border-radius: 3px; background: #f59e0b;"></span>
+          <strong>Rolled Back</strong> — {{ releaseHistory.filter(r => r.status === 'ROLLED_BACK').length }}
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="width: 14px; height: 14px; border-radius: 3px; background: #3b82f6;"></span>
+          <strong>In Progress</strong> — {{ releaseHistory.filter(r => r.status === 'IN_PROGRESS').length }}
+        </div>
+      </div>
+    </div>
+
+    <!-- Table -->
     <table class="release-table">
       <thead>
         <tr>
@@ -105,12 +218,12 @@
           <th>Action</th>
         </tr>
       </thead>
-            <tbody>
+      <tbody>
         <tr *ngFor="let release of releaseHistory">
           <td><strong>{{ release.version }}</strong></td>
           <td>{{ release.releaseDate | date:'medium' }}</td>
-                    <td>
-            <span class="badge" 
+          <td>
+            <span class="badge"
                   [ngClass]="{
                     'success': release.status === 'SUCCESS',
                     'failed': release.status === 'FAILED' || release.status === 'ABORTED',
@@ -121,31 +234,25 @@
             </span>
           </td>
           <td>
-            <!-- Only show Approve and Fail for the active pipeline -->
-            <button *ngIf="release.status === 'IN_PROGRESS'" 
-                    class="btn-approve" 
+            <button *ngIf="release.status === 'IN_PROGRESS'"
+                    [disabled]="isRollingBack"
                     style="background: #10b981; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px;"
                     (click)="approveRelease(release.id)">
               ✓ Approve
             </button>
-            <button *ngIf="release.status === 'IN_PROGRESS'" 
-                    class="btn-fail" 
+            <button *ngIf="release.status === 'IN_PROGRESS'"
                     style="background: #ef4444; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; margin-left: 8px;"
                     (click)="failRelease(release.id)">
               ❌ Fail
             </button>
-
-                        <!-- Show Rollback for SUCCESS -->
-            <button *ngIf="release.status === 'SUCCESS'" 
-                    class="btn-rollback" 
+            <button *ngIf="release.status === 'SUCCESS'"
                     [disabled]="isRollingBack"
                     style="background: #f59e0b; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px;"
                     (click)="rollback(release.id)">
               {{ isRollingBack ? 'Rolling back...' : '⏪ Rollback' }}
             </button>
-
-            <!-- No actions for FAILED, ABORTED, or ROLLED_BACK -->
-            <span *ngIf="release.status === 'FAILED' || release.status === 'ABORTED' || release.status === 'ROLLED_BACK'" style="color: #94a3b8; font-size: 12px;">
+            <span *ngIf="release.status === 'FAILED' || release.status === 'ABORTED' || release.status === 'ROLLED_BACK'"
+                  style="color: #94a3b8; font-size: 12px;">
               No Actions
             </span>
           </td>

@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, Output, EventEmitter } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 
@@ -50,11 +50,22 @@ export class DevopsComponent implements OnInit {
   metrics: Metrics | null = null;
   isLoading = true;
 
-  // Rollback status message (inline banner instead of alert)
+    // Rollback status message (inline banner instead of alert)
   actionMessage = '';
   actionError = '';
   isRollingBack = false;
 
+  @Output() navigateToRollback = new EventEmitter<void>();
+     get releaseCounts() {
+    const h = this.releaseHistory || [];
+    return {
+      success: h.filter(r => r.status === 'SUCCESS').length,
+      failed: h.filter(r => r.status === 'FAILED' || r.status === 'ABORTED').length,
+      rolledBack: h.filter(r => r.status === 'ROLLED_BACK').length,
+      inProgress: h.filter(r => r.status === 'IN_PROGRESS').length,
+      total: h.length
+    };
+  }
   constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
@@ -103,21 +114,25 @@ export class DevopsComponent implements OnInit {
     this.actionError = '';
 
     this.http.post(`${this.API_URL}/rollback/${releaseId}`, {}, { responseType: 'text' }).subscribe({
-      next: () => {
+            next: () => {
         // Also switch the blue-green container so Monitoring section shows the rolled-back image
         this.http.post<any>(`${this.MONITORING_URL}/switch`, {}).subscribe({
-          next: (res) => {
+                    next: (res) => {
             this.isRollingBack = false;
-            this.actionMessage = 'Rollback successful! ' + (res?.message || '');
+            this.actionMessage = '✅ Rollback successful — health check passed on :8083. ' + (res?.message || '');
             this.loadData();
-            setTimeout(() => this.actionMessage = '', 6000);
+            setTimeout(() => this.actionMessage = '', 8000);
+
+            alert('✅ Rollback complete — old version is healthy on port 8083. Opening Rollback Validation...');
+            this.navigateToRollback.emit();
           },
-          error: (err) => {
+                    error: (err) => {
             this.isRollingBack = false;
-            this.actionMessage = 'Release rolled back, but container switch failed.';
-            this.actionError = err?.error?.message || err?.message || '';
+            const errMsg = err?.error?.message || err?.message || 'unknown error';
+            this.actionMessage = '';
+            this.actionError = '⚠️ Rollback health check failed: ' + errMsg;
             this.loadData();
-            setTimeout(() => { this.actionMessage = ''; this.actionError = ''; }, 8000);
+            setTimeout(() => { this.actionMessage = ''; this.actionError = ''; }, 10000);
           }
         });
       },

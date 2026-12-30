@@ -1,15 +1,16 @@
-import { Component, OnInit, ChangeDetectorRef, Input } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef, Input, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 interface HealthResponse {
-  services: Record<string, { status: string; port?: number; type?: string }>;
+  services: Record<string, { status: string; port?: number; type?: string; latencyMs?: number }>;
   healthyCount: number;
   totalCount: number;
+  avgLatencyMs?: number;
+  history?: Record<string, string[]>;
   checkedAt: string;
 }
-
 interface ResourcesResponse {
   cpuPercent: number;
   memoryPercent: number;
@@ -17,14 +18,12 @@ interface ResourcesResponse {
   memoryTotalMb: number;
   availableProcessors: number;
 }
-
 interface UptimeResponse {
   uptimePercent: number;
   mttrMinutes: number;
   uptimeSeconds: number;
   startedAt: string;
 }
-
 interface BlueGreenResponse {
   activeEnvironment: string;
   blueVersion: string;
@@ -32,18 +31,19 @@ interface BlueGreenResponse {
   totalReleases: number;
   successReleases: number;
 }
-
 interface AlertItem {
   severity: string;
   message: string;
   component: string;
+  action?: string;
+  value?: string;
+  threshold?: string;
+  timestamp?: string;
 }
-
 interface LogsResponse {
   lines: string[];
   count: number;
 }
-
 interface RollbackValidationResponse {
   rollbackRunning: boolean;
   rollbackImage: string;
@@ -55,13 +55,12 @@ interface RollbackValidationResponse {
   message: string;
   checkedAt: string;
 }
-
 interface ParsedLog {
   index: number;
   level: string;
-  type: string;      // AUDIT or EVENT
-  action: string;    // e.g. APPROVED_USER
-  details: string;   // rest of the message
+  type: string;
+  action: string;
+  details: string;
   raw: string;
 }
 
@@ -72,7 +71,7 @@ interface ParsedLog {
   templateUrl: './monitoring.html',
   styleUrls: ['./monitoring.css']
 })
-export class MonitoringComponent implements OnInit {
+export class MonitoringComponent implements OnInit, OnDestroy {
   @Input() section: string | null = null;
   private readonly API_URL = '/api/monitoring';
 
@@ -85,11 +84,12 @@ export class MonitoringComponent implements OnInit {
   rollback: RollbackValidationResponse | null = null;
   isLoading = true;
   isSwitching = false;
-    switchMessage = '';
-  summaryRelease = 'v2.3.0';
-  summaryStatus = 'Deployed';
+  switchMessage = '';
 
-  // Log explorer state
+  memoryHistory: number[] = [];
+  cpuHistory: number[] = [];
+  private timer: any = null;
+
   parsedLogs: ParsedLog[] = [];
   logFilter: 'ALL' | 'AUDIT' | 'EVENT' = 'ALL';
   logSearch = '';
@@ -97,8 +97,34 @@ export class MonitoringComponent implements OnInit {
 
   constructor(private http: HttpClient, private cdr: ChangeDetectorRef) {}
 
-  ngOnInit(): void {
+     ngOnInit(): void {
     this.loadAll();
+    // Auto-refresh health every 5s
+    this.timer = setInterval(() => {
+      this.http.get<HealthResponse>(`${this.API_URL}/health`).subscribe({
+        next: (data) => {
+          this.health = data;
+          this.cdr.detectChanges();
+        }
+      });
+    }, 5000);
+  }
+
+  ngOnDestroy(): void {
+    if (this.timer) clearInterval(this.timer);
+  }
+
+  tick(): void {
+    this.http.get<ResourcesResponse>(`${this.API_URL}/resources`).subscribe({
+      next: (data) => {
+        this.resources = data;
+        this.memoryHistory.push(data.memoryPercent);
+        this.cpuHistory.push(data.cpuPercent);
+        if (this.memoryHistory.length > 20) this.memoryHistory.shift();
+        if (this.cpuHistory.length > 20) this.cpuHistory.shift();
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   loadAll(): void {
@@ -110,7 +136,14 @@ export class MonitoringComponent implements OnInit {
     });
 
     this.http.get<ResourcesResponse>(`${this.API_URL}/resources`).subscribe({
-      next: (data) => { this.resources = data; this.cdr.detectChanges(); },
+      next: (data) => {
+        this.resources = data;
+        this.memoryHistory.push(data.memoryPercent);
+        this.cpuHistory.push(data.cpuPercent);
+        if (this.memoryHistory.length > 20) this.memoryHistory.shift();
+        if (this.cpuHistory.length > 20) this.cpuHistory.shift();
+        this.cdr.detectChanges();
+      },
       error: (err) => console.error('resources error', err)
     });
 
@@ -149,7 +182,6 @@ export class MonitoringComponent implements OnInit {
     });
   }
 
-  // Parse "INFO  [AUDIT] ACTION — details" into structured objects
   private parseLogs(lines: string[]): ParsedLog[] {
     return lines.map((raw, i) => {
       const m = raw.match(/^(INFO|WARN|ERROR)\s+\[(AUDIT|EVENT)\]\s+([^—]+?)\s+—\s+(.*)$/);
@@ -188,13 +220,31 @@ export class MonitoringComponent implements OnInit {
   get auditCount(): number {
     return this.parsedLogs.filter(l => l.type === 'AUDIT').length;
   }
-
   get eventCount(): number {
     return this.parsedLogs.filter(l => l.type === 'EVENT').length;
   }
+  get errorCount(): number { return this.alerts.filter(a => a.severity === 'ERROR').length; }
+  get warnCount(): number { return this.alerts.filter(a => a.severity === 'WARN').length; }
+  get infoCount(): number { return this.alerts.filter(a => a.severity === 'INFO').length; }
 
-  getFilteredRawText(): string {
-    return this.filteredLogs.map(l => l.raw).join('\n');
+  get totalHealthy(): number {
+    return this.health?.healthyCount ?? 0;
+  }
+     get healthPercent(): number {
+    if (!this.health || !this.health.totalCount) return 0;
+    return Math.round(this.health.healthyCount / this.health.totalCount * 100);
+  }
+  // Memory trend polyline points (for SVG)
+  get memoryPolyline(): string {
+    return this.memoryHistory
+      .map((v, i) => (i * 200 / Math.max(1, this.memoryHistory.length - 1)) + ',' + (60 - v * 0.55))
+      .join(' ');
+  }
+
+  get cpuPolyline(): string {
+    return this.cpuHistory
+      .map((v, i) => (i * 200 / Math.max(1, this.cpuHistory.length - 1)) + ',' + (60 - v * 0.55))
+      .join(' ');
   }
 
   refreshLogs(): void {
@@ -241,47 +291,13 @@ export class MonitoringComponent implements OnInit {
     });
   }
 
-    get totalHealthy(): number {
-    return this.health?.healthyCount ?? 0;
-  }
-
-  get summaryReleaseDate(): string {
-    const d = new Date();
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }).replace(/ /g, '-');
-  }
-
-  get summaryAlertText(): string {
-    const warn = this.alerts.find(a => a.severity === 'WARN');
-    return warn ? `${warn.message} | Auto-scaled` : 'All services healthy';
-  }
-
-  get summaryLogCount(): number {
-    return this.logs?.count ?? 0;
-  }
-
-  get summaryDeployment(): string {
-    if (!this.blueGreen) return 'Blue-Green | Not ready';
-    return `Blue-Green | ${this.blueGreen.activeEnvironment} active | Rollback ready`;
-  }
-
-  get summaryPrometheus(): string {
-    return 'Prometheus | Grafana | Metrics Active';
-  }
-
-  scaleService(): void {
-    alert('Auto-scaling triggered: increasing replica count by 1');
-  }
-
-  viewMetrics(): void {
-    document.getElementById('resource-monitor-section')?.scrollIntoView({ behavior: 'smooth' });
-  }
-
-  getServices(h: HealthResponse): { name: string; status: string; port?: number; type?: string }[] {
+    getServices(h: HealthResponse): { name: string; status: string; port?: number; type?: string; latencyMs?: number }[] {
     return Object.entries(h.services).map(([name, v]) => ({
       name,
       status: v.status,
       port: v.port,
-      type: v.type
+      type: v.type,
+      latencyMs: v.latencyMs
     }));
   }
 }

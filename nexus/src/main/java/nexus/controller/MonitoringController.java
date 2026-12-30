@@ -69,32 +69,85 @@ public class MonitoringController {
         }
     }
 
-    // 1. Service Health
+        // 1. Service Health (with latency + history)
+    private static final Map<String, List<String>> serviceHistory = new LinkedHashMap<>();
+
     @GetMapping("/health")
     public Map<String, Object> health() {
         Map<String, Object> services = new LinkedHashMap<>();
-        services.put("backend", Map.of("status", "UP", "port", 8080));
+        long start;
 
+        // Backend
+        services.put("backend", Map.of(
+                "status", "UP",
+                "port", 8080,
+                "latencyMs", 0
+        ));
+
+        // Database
         String dbStatus = "UP";
+        long dbStart = System.currentTimeMillis();
         try {
             releaseRepository.count();
         } catch (Exception e) {
             dbStatus = "DOWN";
         }
-        services.put("database", Map.of("status", dbStatus, "type", "PostgreSQL"));
+        long dbLatency = System.currentTimeMillis() - dbStart;
+        services.put("database", Map.of(
+                "status", dbStatus,
+                "type", "PostgreSQL",
+                "latencyMs", dbLatency
+        ));
 
-        services.put("jenkins", Map.of("status", checkUrl("http://localhost:8081/login"), "port", 8081));
-                // frontend is the Angular dev server — treat as UP if it's reachable
+        // Jenkins
+        start = System.currentTimeMillis();
+        String jenkinsStatus = checkUrl("http://localhost:8081/login");
+        long jenkinsLatency = System.currentTimeMillis() - start;
+        services.put("jenkins", Map.of(
+                "status", jenkinsStatus,
+                "port", 8081,
+                "latencyMs", jenkinsLatency
+        ));
+
+        // Frontend
+        start = System.currentTimeMillis();
         String frontendStatus = checkUrl("http://localhost:4200/");
-        services.put("frontend", Map.of("status", frontendStatus, "port", 4200));
+        long frontendLatency = System.currentTimeMillis() - start;
+        services.put("frontend", Map.of(
+                "status", frontendStatus,
+                "port", 4200,
+                "latencyMs", frontendLatency
+        ));
+
+        // Update history per service (last 10)
+        for (Map.Entry<String, Object> entry : services.entrySet()) {
+            String key = entry.getKey();
+            Map<?, ?> val = (Map<?, ?>) entry.getValue();
+            String status = (String) val.get("status");
+            serviceHistory.computeIfAbsent(key, k -> new ArrayList<>()).add(status);
+            if (serviceHistory.get(key).size() > 10) {
+                serviceHistory.get(key).remove(0);
+            }
+        }
+
         long healthy = services.values().stream()
                 .filter(v -> "UP".equals(((Map<?, ?>) v).get("status")))
                 .count();
+
+                long avgLatency = services.values().stream()
+                .mapToLong(v -> {
+                    Map<?, ?> m = (Map<?, ?>) v;
+                    Object l = m.get("latencyMs");
+                    return (l instanceof Number) ? ((Number) l).longValue() : 0L;
+                })
+                .sum() / Math.max(1, services.size());
 
         return Map.of(
                 "services", services,
                 "healthyCount", healthy,
                 "totalCount", services.size(),
+                "avgLatencyMs", avgLatency,
+                "history", serviceHistory,
                 "checkedAt", LocalDateTime.now().toString()
         );
     }
@@ -244,7 +297,8 @@ public class MonitoringController {
         );
     }
 
-    // 5. Alerts
+        // 5. Alerts (threshold-based + real system events)
+        // 5. Alerts (rich multi-source real-time)
     @GetMapping("/alerts")
     public List<Map<String, Object>> alerts() {
         List<Map<String, Object>> alerts = new ArrayList<>();
@@ -258,30 +312,173 @@ public class MonitoringController {
         double cpuLoad = os.getSystemLoadAverage();
         if (cpuLoad < 0) cpuLoad = 0;
 
-                if (memPercent > 25) {
+        String now = LocalDateTime.now().toString();
+
+        // --- MEMORY ---
+        if (memPercent > 75) {
+            alerts.add(Map.of(
+                    "severity", "ERROR",
+                    "component", "backend",
+                    "message", "Memory usage critical: " + Math.round(memPercent) + "%",
+                    "action", "Investigate / Restart service",
+                    "value", Math.round(memPercent) + "%",
+                    "threshold", "75%",
+                    "timestamp", now
+            ));
+        } else if (memPercent > 40) {
             alerts.add(Map.of(
                     "severity", "WARN",
-                    "message", "Memory usage is high: " + Math.round(memPercent) + "%",
-                    "component", "backend"
+                    "component", "backend",
+                    "message", "Memory usage high: " + Math.round(memPercent) + "%",
+                    "action", "Monitor / auto-scaled",
+                    "value", Math.round(memPercent) + "%",
+                    "threshold", "40%",
+                    "timestamp", now
             ));
         }
 
+        // --- CPU ---
         int cpus = os.getAvailableProcessors();
         double cpuThreshold = Math.max(1, cpus) * 0.2;
-        if (cpuLoad > cpuThreshold) {
+        if (cpuLoad > cpuThreshold * 2) {
+            alerts.add(Map.of(
+                    "severity", "ERROR",
+                    "component", "backend",
+                    "message", "CPU load critical: " + Math.round(cpuLoad),
+                    "action", "Scale up / Restart",
+                    "value", String.valueOf(Math.round(cpuLoad)),
+                    "threshold", String.valueOf(Math.round(cpuThreshold * 2)),
+                    "timestamp", now
+            ));
+        } else if (cpuLoad > cpuThreshold) {
             alerts.add(Map.of(
                     "severity", "WARN",
-                    "message", "CPU load is high: " + Math.round(cpuLoad)
-                            + " (threshold " + Math.round(cpuThreshold) + ")",
-                    "component", "backend"
+                    "component", "backend",
+                    "message", "CPU load high: " + Math.round(cpuLoad),
+                    "action", "Auto-scaled",
+                    "value", String.valueOf(Math.round(cpuLoad)),
+                    "threshold", String.valueOf(Math.round(cpuThreshold)),
+                    "timestamp", now
             ));
         }
 
+        // --- FAILED / ROLLED_BACK releases in last 24h → ERROR ---
+        try {
+            List<nexus.model.ReleaseHistory> recent = releaseRepository.findAll();
+            long failedCount = recent.stream()
+                    .filter(r -> ("FAILED".equals(r.getStatus()) || "ROLLED_BACK".equals(r.getStatus()))
+                            && r.getReleaseDate() != null
+                            && r.getReleaseDate().isAfter(LocalDateTime.now().minusHours(24)))
+                    .count();
+            if (failedCount > 0) {
+                alerts.add(Map.of(
+                        "severity", "ERROR",
+                        "component", "ci-cd",
+                        "message", failedCount + " failed / rolled-back release(s) in last 24h",
+                        "action", "Rollback / Investigate",
+                        "value", String.valueOf(failedCount),
+                        "threshold", "1",
+                        "timestamp", now
+                ));
+            }
+        } catch (Exception ignored) {}
+
+        // --- Jenkins unreachable → ERROR ---
+        try {
+            String jenkinsStatus = checkUrl("http://localhost:8081/login");
+            if (!"UP".equals(jenkinsStatus)) {
+                alerts.add(Map.of(
+                        "severity", "ERROR",
+                        "component", "jenkins",
+                        "message", "Jenkins server unreachable on :8081",
+                        "action", "Start Jenkins container",
+                        "value", "DOWN",
+                        "threshold", "UP",
+                        "timestamp", now
+                ));
+            }
+        } catch (Exception ignored) {}
+
+        // --- Frontend unreachable → WARN ---
+        try {
+            String frontendStatus = checkUrl("http://localhost:4200/");
+            if (!"UP".equals(frontendStatus)) {
+                alerts.add(Map.of(
+                        "severity", "WARN",
+                        "component", "frontend",
+                        "message", "Frontend not responding on :4200",
+                        "action", "Start ng serve",
+                        "value", "DOWN",
+                        "threshold", "UP",
+                        "timestamp", now
+                ));
+            }
+        } catch (Exception ignored) {}
+
+        // --- Rollback container not running → WARN ---
+        try {
+            Process p = new ProcessBuilder(DOCKER, "ps", "--format", "{{.Names}}").start();
+            String out = new String(p.getInputStream().readAllBytes());
+            p.waitFor();
+            boolean rollbackUp = out.contains("neuroforge-backend-rollback");
+            if (!rollbackUp) {
+                alerts.add(Map.of(
+                        "severity", "WARN",
+                        "component", "deployment",
+                        "message", "Rollback container not running on :8083",
+                        "action", "Click Switch Traffic",
+                        "value", "0",
+                        "threshold", "1",
+                        "timestamp", now
+                ));
+            }
+        } catch (Exception ignored) {}
+
+        // --- Environment INFO ---
+        alerts.add(Map.of(
+                "severity", "INFO",
+                "component", "deployment",
+                "message", "Active environment: " + activeEnvironment,
+                "action", "None",
+                "value", activeEnvironment,
+                "threshold", "-",
+                "timestamp", now
+        ));
+
+        // --- Database INFO ---
+        try {
+            long releaseCount = releaseRepository.count();
+            alerts.add(Map.of(
+                    "severity", "INFO",
+                    "component", "database",
+                    "message", "Connected to PostgreSQL — " + releaseCount + " release record(s)",
+                    "action", "None",
+                    "value", "UP",
+                    "threshold", "-",
+                    "timestamp", now
+            ));
+        } catch (Exception dbEx) {
+            alerts.add(Map.of(
+                    "severity", "ERROR",
+                    "component", "database",
+                    "message", "Database unreachable / query failed",
+                    "action", "Check Supabase connection",
+                    "value", "DOWN",
+                    "threshold", "UP",
+                    "timestamp", now
+            ));
+        }
+
+        // --- Fallback ---
         if (alerts.isEmpty()) {
             alerts.add(Map.of(
                     "severity", "INFO",
+                    "component", "system",
                     "message", "All services healthy",
-                    "component", "system"
+                    "action", "No action needed",
+                    "value", "0",
+                    "threshold", "0",
+                    "timestamp", now
             ));
         }
 
@@ -362,7 +559,7 @@ public class MonitoringController {
 
             cmd.add(targetImage);
 
-            Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
+                        Process p = new ProcessBuilder(cmd).redirectErrorStream(true).start();
             String out = new String(p.getInputStream().readAllBytes());
             int code = p.waitFor();
 
@@ -373,7 +570,24 @@ public class MonitoringController {
                 ));
             }
 
-                       activeEnvironment = targetEnv;
+            // Wait for the rollback container to boot and then health check it
+            Thread.sleep(3000);
+            String rollbackHealth = "DOWN";
+            for (int attempt = 1; attempt <= 5; attempt++) {
+                rollbackHealth = checkUrl("http://localhost:8083/api/monitoring/health");
+                if ("UP".equals(rollbackHealth)) break;
+                Thread.sleep(2000);
+            }
+
+            if (!"UP".equals(rollbackHealth)) {
+                return ResponseEntity.status(500).body(Map.of(
+                        "message", "Rollback container started but health check FAILED on :8083",
+                        "activeEnvironment", activeEnvironment,
+                        "rollbackHealth", rollbackHealth
+                ));
+            }
+
+            activeEnvironment = targetEnv;
 
                         // Record a SystemEvent + AuditLog so Log Analysis updates live
             try {
